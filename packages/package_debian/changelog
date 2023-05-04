@@ -1,3 +1,9 @@
+gmap-mod-upnp (0.1.0) unstable; urgency=medium
+
+  * [gmap][UPNPDiscovery] Add UPNP support in gMap
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 04 May 2023 14:30:51 +0000
+
 gmap-mod-upnp (0.0.0) unstable; urgency=medium
 
   * Initial release
