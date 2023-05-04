@@ -1,0 +1,40 @@
+%config {
+    // this odl will be started from gmap-server
+    name = "gmap-mod-upnp";
+
+    // amxo parser config-options
+    import-dbg = false;
+
+    // SAHTRACE
+    sahtrace = {
+        type = "syslog",
+        level = 200
+    };
+    trace-zones = { gmap_upnp = 200};
+
+    import-dirs = [
+        ".",
+        "${prefix}${plugin-dir}/${name}",
+        "${prefix}${plugin-dir}/modules",
+        "${prefix}/usr/local/lib/amx/${name}",
+        "${prefix}/usr/local/lib/amx/modules",        
+        "${prefix}${plugin-dir}/gmap-client/modules"
+    ];
+
+    include-dirs = [
+        ".",
+        "${prefix}${cfg-dir}/${name}",
+        "${prefix}${cfg-dir}/modules",
+        "${prefix}${cfg-dir}/gmap-client/modules"
+    ];
+}
+
+import "${name}.so" as "${name}";
+#include "mod_sahtrace.odl";
+
+requires "UPnPDescription.";
+requires "Devices.Device.";
+
+%define {
+    entry-point gmap-mod-upnp.gmap_upnp_main;
+}

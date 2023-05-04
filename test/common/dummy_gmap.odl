@@ -1,0 +1,51 @@
+object Devices {
+    bool createDevice(%mandatory string key, string discovery_source, string tags, bool "persistent", string default_name, variant values);
+    
+    bool destroyDevice(%mandatory string key);
+
+    bool setLink(%mandatory string upper_device, %mandatory string lower_device, string type);
+    bool unlink(%mandatory string upper_device, %mandatory string lower_device);
+
+    object Device[] {
+        %unique %key string Alias;
+    
+        /* for bridges: */
+        ssv_string Tags;
+
+        string IPAddress;
+
+        object IPv4Address[] {
+            string Address;
+            string Status;
+        }
+
+        list get(variant expression ="", string "flags");
+        
+        object UDevice[] {
+            string Type;
+            %unique %key string Alias;
+        }
+
+        object LDevice[] {
+            string Type;
+            %unique %key string Alias;
+        }
+
+        variant topology(string expression = "", string traverse = "down", string "flags");
+    }
+}
+
+%populate {
+    object Devices.Device {
+        instance add("ip_dev") {
+            parameter IPAddress = "192.168.1.10";
+            parameter Tags = "ipv4 ipv6";
+            object IPv4Address {
+                instance add(0) {
+                    parameter Address = "192.168.1.10";
+                    parameter Status = "reachable";
+                }
+            }
+        }
+    }
+}

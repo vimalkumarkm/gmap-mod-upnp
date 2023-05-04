@@ -1,0 +1,7 @@
+variables:
+  BUILD_DEPS: libamxc libamxp libamxd libamxo
+  TEST_DEPS: libamxj
+  BUILD_TARGET: gmap-mod-upnp
+
+include:
+  - remote: 'https://gitlab.com/soft.at.home/ci/gitlab-ci/raw/main/ambiorix-default-pipeline.yml'
