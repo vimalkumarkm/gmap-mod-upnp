@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.1.1 - 2023-07-20(12:50:52 +0000)
+
+### Other
+
+- [AMX][GMAP] gmap server crashes in the automated tests caused by a segmentation fault in mod_upnp
+
 ## Release v0.1.0 - 2023-05-04(14:30:51 +0000)
 
 ### Other
