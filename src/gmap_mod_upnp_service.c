@@ -239,12 +239,14 @@ static amxs_status_t mod_upnp_sync_device_params(ctx_htable_device_entry_t* entr
 }
 
 static amxs_status_t mod_upnp_sync_device_service(sync_ctx_service_llist_entry_t* sync_entry) {
-    amxs_status_t ret = amxs_status_ok;
+    amxs_status_t ret = amxs_status_unknown_error;
     amxc_string_t gmap_service_path;
     amxc_string_t upnp_service_path;
     amxc_htable_t* entry_table = mod_upnp_get_entry_table();
     amxc_htable_it_t* it = amxc_htable_get(entry_table, sync_entry->device_name);
     ctx_htable_device_entry_t* entry = amxc_htable_it_get_data(it, ctx_htable_device_entry_t, it);
+
+    when_null(entry, exit);
 
     amxc_string_init(&gmap_service_path, 0);
     amxc_string_init(&upnp_service_path, 0);
@@ -265,6 +267,8 @@ static amxs_status_t mod_upnp_sync_device_service(sync_ctx_service_llist_entry_t
 
     amxc_string_clean(&gmap_service_path);
     amxc_string_clean(&upnp_service_path);
+
+exit:
     return ret;
 }
 
