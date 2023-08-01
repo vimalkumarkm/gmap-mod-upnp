@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.1.2 - 2023-08-01(13:30:57 +0000)
+
+### Other
+
+- [gmap][mod-upnp] Services added before the device in UPnPDescription are not added in gmap
+
 ## Release v0.1.1 - 2023-07-20(12:50:52 +0000)
 
 ### Other

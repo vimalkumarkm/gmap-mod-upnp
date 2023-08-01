@@ -1,3 +1,9 @@
+gmap-mod-upnp (0.1.2) unstable; urgency=medium
+
+  * [gmap][mod-upnp] Services added before the device in UPnPDescription are not added in gmap
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 01 Aug 2023 13:30:58 +0000
+
 gmap-mod-upnp (0.1.1) unstable; urgency=medium
 
   * [AMX][GMAP] gmap server crashes in the automated tests caused by a segmentation fault in mod_upnp
