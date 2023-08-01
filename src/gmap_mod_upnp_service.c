@@ -76,6 +76,102 @@
 #define UPNP_DEVICE_PATH "UPnPDescription.DeviceInstance."
 #define UPNP_SERVICE_PATH "UPnPDescription.ServiceInstance."
 
+
+static amxs_status_t mod_upnp_sync_device_params(ctx_htable_device_entry_t* entry) {
+    amxs_status_t ret = amxs_status_ok;
+    amxc_string_t upnp_device_path;
+    amxc_string_t gmap_device_path;
+
+    amxc_string_init(&upnp_device_path, 0);
+    amxc_string_init(&gmap_device_path, 0);
+
+    amxc_string_appendf(&upnp_device_path, "%s%d.", UPNP_DEVICE_PATH, entry->index);
+    amxc_string_appendf(&gmap_device_path, "Devices.Device.%s.", entry->device_name);
+
+    ret = amxs_sync_ctx_new(&entry->ctx_device, amxc_string_get(&upnp_device_path, 0), amxc_string_get(&gmap_device_path, 0), AMXS_SYNC_ONLY_A_TO_B);
+
+    ret |= amxs_sync_ctx_add_new_copy_param(entry->ctx_device,
+                                            "DeviceType",
+                                            "Type",
+                                            AMXS_SYNC_DEFAULT);
+    ret |= amxs_sync_ctx_add_new_copy_param(entry->ctx_device,
+                                            "Manufacturer",
+                                            "Manufacturer",
+                                            AMXS_SYNC_DEFAULT);
+    ret |= amxs_sync_ctx_add_new_copy_param(entry->ctx_device,
+                                            "ManufacturerURL",
+                                            "ManufacturerURL",
+                                            AMXS_SYNC_DEFAULT);
+    ret |= amxs_sync_ctx_add_new_copy_param(entry->ctx_device,
+                                            "ModelDescription",
+                                            "ModelDescription",
+                                            AMXS_SYNC_DEFAULT);
+    ret |= amxs_sync_ctx_add_new_copy_param(entry->ctx_device,
+                                            "ModelNumber",
+                                            "ModelNumber",
+                                            AMXS_SYNC_DEFAULT);
+    ret |= amxs_sync_ctx_add_new_copy_param(entry->ctx_device,
+                                            "ModelURL",
+                                            "ModelURL",
+                                            AMXS_SYNC_DEFAULT);
+    ret |= amxs_sync_ctx_add_new_copy_param(entry->ctx_device,
+                                            "SerialNumber",
+                                            "SerialNumber",
+                                            AMXS_SYNC_DEFAULT);
+    ret |= amxs_sync_ctx_add_new_copy_param(entry->ctx_device,
+                                            "UDN",
+                                            "UDN",
+                                            AMXS_SYNC_DEFAULT);
+    ret |= amxs_sync_ctx_add_new_copy_param(entry->ctx_device,
+                                            "UPC",
+                                            "UPC",
+                                            AMXS_SYNC_DEFAULT);
+    ret |= amxs_sync_ctx_add_new_copy_param(entry->ctx_device,
+                                            "PresentationURL",
+                                            "PresentationURL",
+                                            AMXS_SYNC_DEFAULT);
+
+    ret |= amxs_sync_ctx_start_sync(entry->ctx_device);
+
+    amxc_string_clean(&gmap_device_path);
+    amxc_string_clean(&upnp_device_path);
+    return ret;
+}
+
+static amxs_status_t mod_upnp_sync_device_service(sync_ctx_service_llist_entry_t* sync_entry) {
+    amxs_status_t ret = amxs_status_unknown_error;
+    amxc_string_t gmap_service_path;
+    amxc_string_t upnp_service_path;
+    amxc_htable_t* entry_table = mod_upnp_get_entry_table();
+    amxc_htable_it_t* it = amxc_htable_get(entry_table, sync_entry->device_name);
+    ctx_htable_device_entry_t* entry = amxc_htable_it_get_data(it, ctx_htable_device_entry_t, it);
+
+    when_null(entry, exit);
+
+    amxc_string_init(&gmap_service_path, 0);
+    amxc_string_init(&upnp_service_path, 0);
+
+    amxc_string_appendf(&gmap_service_path, "Devices.Device.%s.Service.%d.", sync_entry->device_name, sync_entry->gmap_index);
+    amxc_string_appendf(&upnp_service_path, "%s%d.", UPNP_SERVICE_PATH, sync_entry->upnp_index);
+
+    ret = amxs_sync_ctx_new(&sync_entry->ctx_service, amxc_string_get(&upnp_service_path, 0), amxc_string_get(&gmap_service_path, 0), AMXS_SYNC_ONLY_A_TO_B);
+    ret |= amxs_sync_ctx_add_new_copy_param(sync_entry->ctx_service, "ServiceId", "ServiceId", AMXS_SYNC_DEFAULT);
+    ret |= amxs_sync_ctx_add_new_copy_param(sync_entry->ctx_service, "ServiceType", "ServiceType", AMXS_SYNC_DEFAULT);
+    ret |= amxs_sync_ctx_add_new_copy_param(sync_entry->ctx_service, "SCPDURL", "SCPDURL", AMXS_SYNC_DEFAULT);
+    ret |= amxs_sync_ctx_add_new_copy_param(sync_entry->ctx_service, "ControlURL", "ControlURL", AMXS_SYNC_DEFAULT);
+    ret |= amxs_sync_ctx_add_new_copy_param(sync_entry->ctx_service, "EventSubURL", "EventSubURL", AMXS_SYNC_DEFAULT);
+
+    ret |= amxs_sync_ctx_start_sync(sync_entry->ctx_service);
+
+    amxc_llist_append(&entry->ctx_services_llist, &sync_entry->it);
+
+    amxc_string_clean(&gmap_service_path);
+    amxc_string_clean(&upnp_service_path);
+
+exit:
+    return ret;
+}
+
 static amxd_status_t get_all_upnp_devices(amxc_var_t* devices) {
     int ret = 0;
     amxb_bus_ctx_t* upnp_ctx = amxb_be_who_has(UPNP_DEVICE_PATH);
@@ -177,98 +273,77 @@ exit:
     return ret;
 }
 
-static amxs_status_t mod_upnp_sync_device_params(ctx_htable_device_entry_t* entry) {
-    amxs_status_t ret = amxs_status_ok;
-    amxc_string_t upnp_device_path;
-    amxc_string_t gmap_device_path;
+static bool service_already_present(UNUSED const char* device_name, const char* service_id) {
+    bool ret = false;
+    amxc_string_t path;
+    amxc_var_t list;
 
-    amxc_string_init(&upnp_device_path, 0);
-    amxc_string_init(&gmap_device_path, 0);
+    amxc_string_init(&path, 0);
+    amxc_var_init(&list);
 
-    amxc_string_appendf(&upnp_device_path, "%s%d.", UPNP_DEVICE_PATH, entry->index);
-    amxc_string_appendf(&gmap_device_path, "Devices.Device.%s.", entry->device_name);
+    amxc_var_set_type(&list, AMXC_VAR_ID_LIST);
 
-    ret = amxs_sync_ctx_new(&entry->ctx_device, amxc_string_get(&upnp_device_path, 0), amxc_string_get(&gmap_device_path, 0), AMXS_SYNC_ONLY_A_TO_B);
+    amxc_string_setf(&path, ".Key == \"%s\" and has_instance(\"Service\", \".ServiceId == '%s'\")", device_name, service_id);
+    when_false(gmap_devices_find(amxc_string_get(&path, 0), GMAP_NO_DETAILS, &list), exit);
 
-    ret |= amxs_sync_ctx_add_new_copy_param(entry->ctx_device,
-                                            "DeviceType",
-                                            "Type",
-                                            AMXS_SYNC_DEFAULT);
-    ret |= amxs_sync_ctx_add_new_copy_param(entry->ctx_device,
-                                            "Manufacturer",
-                                            "Manufacturer",
-                                            AMXS_SYNC_DEFAULT);
-    ret |= amxs_sync_ctx_add_new_copy_param(entry->ctx_device,
-                                            "ManufacturerURL",
-                                            "ManufacturerURL",
-                                            AMXS_SYNC_DEFAULT);
-    ret |= amxs_sync_ctx_add_new_copy_param(entry->ctx_device,
-                                            "ModelDescription",
-                                            "ModelDescription",
-                                            AMXS_SYNC_DEFAULT);
-    ret |= amxs_sync_ctx_add_new_copy_param(entry->ctx_device,
-                                            "ModelNumber",
-                                            "ModelNumber",
-                                            AMXS_SYNC_DEFAULT);
-    ret |= amxs_sync_ctx_add_new_copy_param(entry->ctx_device,
-                                            "ModelURL",
-                                            "ModelURL",
-                                            AMXS_SYNC_DEFAULT);
-    ret |= amxs_sync_ctx_add_new_copy_param(entry->ctx_device,
-                                            "SerialNumber",
-                                            "SerialNumber",
-                                            AMXS_SYNC_DEFAULT);
-    ret |= amxs_sync_ctx_add_new_copy_param(entry->ctx_device,
-                                            "UDN",
-                                            "UDN",
-                                            AMXS_SYNC_DEFAULT);
-    ret |= amxs_sync_ctx_add_new_copy_param(entry->ctx_device,
-                                            "UPC",
-                                            "UPC",
-                                            AMXS_SYNC_DEFAULT);
-    ret |= amxs_sync_ctx_add_new_copy_param(entry->ctx_device,
-                                            "PresentationURL",
-                                            "PresentationURL",
-                                            AMXS_SYNC_DEFAULT);
+    if(amxc_llist_size(amxc_var_constcast(amxc_llist_t, GETI_ARG(&list, 0))) != 0) {
+        ret = true;
+    }
 
-    ret |= amxs_sync_ctx_start_sync(entry->ctx_device);
-
-    amxc_string_clean(&gmap_device_path);
-    amxc_string_clean(&upnp_device_path);
+exit:
+    amxc_string_clean(&path);
+    amxc_var_clean(&list);
     return ret;
 }
 
-static amxs_status_t mod_upnp_sync_device_service(sync_ctx_service_llist_entry_t* sync_entry) {
-    amxs_status_t ret = amxs_status_unknown_error;
-    amxc_string_t gmap_service_path;
-    amxc_string_t upnp_service_path;
-    amxc_htable_t* entry_table = mod_upnp_get_entry_table();
-    amxc_htable_it_t* it = amxc_htable_get(entry_table, sync_entry->device_name);
-    ctx_htable_device_entry_t* entry = amxc_htable_it_get_data(it, ctx_htable_device_entry_t, it);
+static int add_already_present_services(ctx_htable_device_entry_t* entry) {
+    int ret = 1;
+    amxc_string_t expr;
+    amxc_var_t services;
+    amxb_bus_ctx_t* upnp_ctx = amxb_be_who_has(UPNP_SERVICE_PATH);
 
-    when_null(entry, exit);
+    amxc_var_init(&services);
+    amxc_string_init(&expr, 0);
 
-    amxc_string_init(&gmap_service_path, 0);
-    amxc_string_init(&upnp_service_path, 0);
+    amxc_string_appendf(&expr, "%s[ParentDevice == '%s%s.'].", UPNP_SERVICE_PATH, UPNP_DEVICE_PATH, entry->device_name);
 
-    amxc_string_appendf(&gmap_service_path, "Devices.Device.%s.Service.%d.", sync_entry->device_name, sync_entry->gmap_index);
-    amxc_string_appendf(&upnp_service_path, "%s%d.", UPNP_SERVICE_PATH, sync_entry->upnp_index);
+    ret = amxb_get(upnp_ctx, amxc_string_get(&expr, 0), 0, &services, gmap_get_timeout());
+    when_failed_trace(ret, exit, ERROR, "Could not fetch %s*.", UPNP_SERVICE_PATH);
 
-    ret = amxs_sync_ctx_new(&sync_entry->ctx_service, amxc_string_get(&upnp_service_path, 0), amxc_string_get(&gmap_service_path, 0), AMXS_SYNC_ONLY_A_TO_B);
-    ret |= amxs_sync_ctx_add_new_copy_param(sync_entry->ctx_service, "ServiceId", "ServiceId", AMXS_SYNC_DEFAULT);
-    ret |= amxs_sync_ctx_add_new_copy_param(sync_entry->ctx_service, "ServiceType", "ServiceType", AMXS_SYNC_DEFAULT);
-    ret |= amxs_sync_ctx_add_new_copy_param(sync_entry->ctx_service, "SCPDURL", "SCPDURL", AMXS_SYNC_DEFAULT);
-    ret |= amxs_sync_ctx_add_new_copy_param(sync_entry->ctx_service, "ControlURL", "ControlURL", AMXS_SYNC_DEFAULT);
-    ret |= amxs_sync_ctx_add_new_copy_param(sync_entry->ctx_service, "EventSubURL", "EventSubURL", AMXS_SYNC_DEFAULT);
+    amxc_htable_for_each(it, amxc_var_constcast(amxc_htable_t, GETI_ARG(&services, 0))) {
+        int32_t index = 0;
+        amxc_var_t event_params;
+        amxc_var_t list;
+        amxc_var_t* service = NULL;
+        amxc_string_t path;
 
-    ret |= amxs_sync_ctx_start_sync(sync_entry->ctx_service);
+        amxc_var_init(&event_params);
+        amxc_var_init(&list);
+        amxc_string_init(&path, 0);
 
-    amxc_llist_append(&entry->ctx_services_llist, &sync_entry->it);
+        amxc_var_set_type(&event_params, AMXC_VAR_ID_HTABLE);
+        amxc_var_set_type(&list, AMXC_VAR_ID_LIST);
+        amxc_string_set(&path, amxc_htable_it_get_key(it));
 
-    amxc_string_clean(&gmap_service_path);
-    amxc_string_clean(&upnp_service_path);
+        amxc_string_replace(&path, UPNP_SERVICE_PATH, "", 1);
+        amxc_string_replace(&path, ".", "", 1);
+
+        index = atoi(amxc_string_get(&path, 0));
+        service = amxc_htable_it_get_data(it, amxc_var_t, hit);
+
+        amxc_var_add_key(int32_t, &event_params, "index", index);
+        amxc_var_add_key(amxc_htable_t, &event_params, "parameters", amxc_var_constcast(amxc_htable_t, service));
+        upnp_add_service_instance(NULL, &event_params, NULL);
+
+        amxc_var_clean(&event_params);
+        amxc_var_clean(&list);
+        amxc_string_clean(&path);
+    }
 
 exit:
+    amxc_string_clean(&expr);
+    amxc_var_clean(&services);
+
     return ret;
 }
 
@@ -313,6 +388,10 @@ void upnp_add_device_instance(UNUSED const char* const sig_name,
 
     // link device with upper device
     mod_upnp_link_devices(data);
+
+    // add services that match with the device but already exist
+    add_already_present_services(entry);
+
 exit:
     amxc_var_delete(&gmap_dev);
     return;
@@ -322,7 +401,42 @@ void upnp_add_service_instance(UNUSED const char* const sig_name,
                                const amxc_var_t* const data,
                                UNUSED void* const priv) {
     amxc_string_t dev;
+    sync_ctx_service_llist_entry_t* sync_entry = NULL;
+    amxc_htable_t* entry_table = mod_upnp_get_entry_table();
+
+    amxc_string_init(&dev, 36);
+    amxc_string_set(&dev, GETP_CHAR(data, "parameters.ParentDevice"));
+
+    amxc_string_replace(&dev, UPNP_DEVICE_PATH, "", 1);
+    amxc_string_replace(&dev, ".", "", 1);
+    when_str_empty(amxc_string_get(&dev, 0), exit);
+
+    when_true(
+        (service_already_present(amxc_string_get(&dev, 0), GETP_CHAR(data, "parameters.ServiceId")) ||
+         amxc_htable_get(entry_table, amxc_string_get(&dev, 0)) == NULL),
+        exit
+        );
+
+    sync_entry = calloc(1, sizeof(sync_ctx_service_llist_entry_t));
+    amxc_llist_it_init(&sync_entry->it);
+
+    sync_entry->device_name = amxc_string_take_buffer(&dev);
+    sync_entry->upnp_index = GET_INT32(data, "index");
+
+    sync_entry->gmap_index = gmap_add_instance(sync_entry->device_name, "Service.", NULL);
+    when_failed_trace(mod_upnp_sync_device_service(sync_entry), exit, ERROR,
+                      "Could not sync the service object '%s' for the %s device", GETP_CHAR(data, "parameters.ServiceId"), sync_entry->device_name);
+
+exit:
+    amxc_string_clean(&dev);
+}
+
+/* void upnp_add_service_instance(UNUSED const char* const sig_name,
+                               const amxc_var_t* const data,
+                               UNUSED void* const priv) {
+    amxc_string_t dev;
     sync_ctx_service_llist_entry_t* sync_entry = calloc(1, sizeof(sync_ctx_service_llist_entry_t));
+    amxc_htable_t* entry_table = mod_upnp_get_entry_table();
 
     amxc_string_init(&dev, 36);
     amxc_llist_it_init(&sync_entry->it);
@@ -336,13 +450,22 @@ void upnp_add_service_instance(UNUSED const char* const sig_name,
 
     sync_entry->device_name = amxc_string_take_buffer(&dev);
     sync_entry->upnp_index = GET_INT32(data, "index");
+
+    if(service_already_present(sync_entry->device_name, GETP_CHAR(data, "parameters.ServiceId")) ||
+       (amxc_htable_get(entry_table, sync_entry->device_name) == NULL)) {
+        free(sync_entry->device_name);
+        amxc_llist_it_clean(&sync_entry->it, NULL);
+        free(sync_entry);
+        goto exit;
+    }
+
     sync_entry->gmap_index = gmap_add_instance(sync_entry->device_name, "Service.", NULL);
+    when_failed_trace(mod_upnp_sync_device_service(sync_entry), exit, ERROR,
+                      "Could not sync the service object '%s' for the %s device", GETP_CHAR(data, "parameters.ServiceId"), sync_entry->device_name);
 
-    when_failed_trace(mod_upnp_sync_device_service(sync_entry), exit, ERROR, "Could not sync the service object for the %s device", sync_entry->device_name);
-
-exit:
+   exit:
     amxc_string_clean(&dev);
-}
+   } */
 
 void upnp_remove_deviceinstance(UNUSED const char* const sig_name,
                                 UNUSED const amxc_var_t* const data,
@@ -387,7 +510,7 @@ void upnp_remove_serviceinstance(UNUSED const char* const sig_name,
     int32_t upnp_index = GET_INT32(data, "index");
     int32_t gmap_index = 0;
     amxc_string_t dev;
-    amxc_htable_t* entry_table = NULL;
+    amxc_htable_t* entry_table = mod_upnp_get_entry_table();
     amxc_htable_it_t* it = NULL;
     ctx_htable_device_entry_t* entry = NULL;
     amxc_var_t* gmap_dev = NULL;
@@ -398,11 +521,9 @@ void upnp_remove_serviceinstance(UNUSED const char* const sig_name,
     amxc_string_replace(&dev, UPNP_DEVICE_PATH, "", 1);
     amxc_string_replace(&dev, ".", "", 1);
 
-    gmap_dev = gmap_device_get(amxc_string_get(&dev, 0), GMAP_NO_DETAILS | GMAP_NO_ACTIONS);
+    it = amxc_htable_get(entry_table, amxc_string_get(&dev, 0));
 
-    if(gmap_dev) {
-        entry_table = mod_upnp_get_entry_table();
-        it = amxc_htable_get(entry_table, amxc_string_get(&dev, 0));
+    if(it != NULL) {
         entry = amxc_htable_it_get_data(it, ctx_htable_device_entry_t, it);
 
         amxc_llist_for_each(lit, &entry->ctx_services_llist) {

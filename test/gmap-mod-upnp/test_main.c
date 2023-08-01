@@ -74,6 +74,7 @@ int main(void) {
         cmocka_unit_test(test_mod_upnp_add_device_with_non_existing_parent),
         cmocka_unit_test(test_mod_upnp_add_device_parent_later),
         cmocka_unit_test(test_mod_upnp_add_lower_linked_device),
+        cmocka_unit_test(test_add_service_before_device_instance),
         cmocka_unit_test(test_mod_upnp_remove_device_instance),
         cmocka_unit_test(test_mod_upnp_clean_up_service_twice),
         cmocka_unit_test(test_mod_upnp_remove_device_unlinks_linked_devices),

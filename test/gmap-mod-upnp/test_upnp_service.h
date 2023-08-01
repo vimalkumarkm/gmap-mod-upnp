@@ -93,6 +93,10 @@ amxd_status_t _topology(amxd_object_t* object,
                         amxd_function_t* func,
                         amxc_var_t* args,
                         amxc_var_t* ret);
+amxd_status_t _find(amxd_object_t* object,
+                    amxd_function_t* func,
+                    amxc_var_t* args,
+                    amxc_var_t* ret);
 
 int test_mod_upnp_setup(void** state);
 int test_mod_upnp_teardown(void** state);
@@ -102,6 +106,7 @@ void test_mod_upnp_add_second_service_instance(void** state);
 void test_mod_upnp_add_device_with_non_existing_parent(void** state);
 void test_mod_upnp_add_device_parent_later(void** state);
 void test_mod_upnp_add_lower_linked_device(void** state);
+void test_add_service_before_device_instance(void** state);
 void test_mod_upnp_remove_service_instance(void** state);
 void test_mod_upnp_remove_device_instance(void** state);
 void test_mod_upnp_clean_up_service_twice(void** state);

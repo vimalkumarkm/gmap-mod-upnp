@@ -132,7 +132,7 @@ exit:
     return ret;
 }
 
-static int mod_upnp_sync_service_instance_list(amxb_bus_ctx_t* upnp_ctx) {
+UNUSED static int mod_upnp_sync_service_instance_list(amxb_bus_ctx_t* upnp_ctx) {
     int ret = 1;
     amxc_string_t expr;
     amxc_var_t services;
@@ -244,8 +244,8 @@ static int mod_upnp_init(amxd_dm_t* dm, amxo_parser_t* parser) {
     ret = mod_upnp_sync_device_instance_list(upnp_ctx);
     when_failed_trace(ret, exit, ERROR, "Could not sync the already existing devices");
 
-    ret = mod_upnp_sync_service_instance_list(upnp_ctx);
-    when_failed_trace(ret, exit, ERROR, "Could not sync the already existing services");
+    /* ret = mod_upnp_sync_service_instance_list(upnp_ctx);
+       when_failed_trace(ret, exit, ERROR, "Could not sync the already existing services"); */
 
 exit:
     amxc_string_clean(&expr);

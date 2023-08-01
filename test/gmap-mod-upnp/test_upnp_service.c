@@ -251,6 +251,70 @@ amxd_status_t _topology(amxd_object_t* object,
     return amxd_status_ok;
 }
 
+amxd_status_t _find(amxd_object_t* object,
+                    AMXB_UNUSED amxd_function_t* func,
+                    amxc_var_t* args,
+                    amxc_var_t* ret) {
+    amxc_var_t dev_list;
+    amxd_object_t* device = amxd_object_get_child(object, "Device");
+    const char* expression = GETP_CHAR(args, "expression");
+
+    amxc_var_init(&dev_list);
+    amxc_var_set_type(&dev_list, AMXC_VAR_ID_LIST);
+    amxc_var_set_type(ret, AMXC_VAR_ID_LIST);
+
+    amxd_object_for_each(instance, it, device) {
+        const char* dev_name = NULL;
+        amxc_var_t params;
+        amxd_object_t* data = NULL;
+
+        amxc_var_init(&params);
+
+        data = amxc_llist_it_get_data(it, amxd_object_t, it);
+        amxd_object_get_params(data, &params, amxd_dm_access_public);
+
+        dev_name = GETP_CHAR(&params, "Alias");
+
+        if(strstr(expression, dev_name) != NULL) {
+            amxc_var_t devices;
+            amxc_string_t service_id;
+            amxc_string_t expr;
+
+            amxc_var_init(&devices);
+            amxc_string_init(&service_id, 0);
+            amxc_string_init(&expr, 0);
+
+            amxc_string_set(&service_id, expression);
+
+            amxc_string_replace(&service_id, dev_name, "", 1);
+            amxc_string_replace(&service_id, ".Key == \"\" and has_instance(\"Service\", \".ServiceId ^= '", "", 1);
+            amxc_string_replace(&service_id, "'\")", "", 1);
+            amxc_string_replace(&service_id, "'\")", "", 1);
+
+            amxc_string_setf(&expr, "Devices.Device.%s.Service.[ServiceId == '%s'].", dev_name, amxc_string_get(&service_id, 0));
+            printf("\n%s\n", amxc_string_get(&expr, 0));
+
+            amxb_get(bus_ctx, amxc_string_get(&expr, 0), 0, &devices, gmap_get_timeout());
+
+            if(amxc_llist_size(amxc_var_constcast(amxc_llist_t, GETI_ARG(&devices, 0))) != 0) {
+                amxc_var_add(cstring_t, &dev_list, dev_name);
+            }
+
+            amxc_var_clean(&devices);
+            amxc_string_clean(&service_id);
+            amxc_string_clean(&expr);
+        }
+        amxc_var_clean(&params);
+    }
+
+    if(!amxc_llist_is_empty(amxc_var_constcast(amxc_llist_t, &dev_list))) {
+        amxc_var_add(amxc_llist_t, ret, amxc_var_constcast(amxc_llist_t, &dev_list));
+    }
+
+    amxc_var_clean(&dev_list);
+    return amxd_status_ok;
+}
+
 static void load_mib_module() {
     amxo_parser_t* parser = test_get_parser();
     amxd_dm_t* dm = test_get_dm();
@@ -284,6 +348,7 @@ int test_mod_upnp_setup(AMXB_UNUSED void** state) {
     assert_int_equal(amxo_resolver_ftab_add(test_get_parser(), "setLink", AMXO_FUNC(_setLink)), 0);
     assert_int_equal(amxo_resolver_ftab_add(test_get_parser(), "unlink", AMXO_FUNC(_unlink)), 0);
     assert_int_equal(amxo_resolver_ftab_add(test_get_parser(), "topology", AMXO_FUNC(_topology)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(test_get_parser(), "find", AMXO_FUNC(_find)), 0);
 
     assert_int_equal(test_load_dummy_remote("../common/dummy_upnp.odl"), 0);
     assert_int_equal(test_load_dummy_remote("../common/dummy_gmap.odl"), 0);
@@ -530,6 +595,65 @@ void test_mod_upnp_add_lower_linked_device(UNUSED void** state) {
     assert_null(amxd_object_findf(service_obj, "LDevice.1."));
 
     free(device_udn);
+    amxc_var_clean(&values);
+    amxc_var_clean(&ret);
+}
+
+void test_add_service_before_device_instance(UNUSED void** state) {
+    /*
+     * Check that a service that is added to UPNPDescription before the device is still added
+     * when the device is added.
+     */
+    const char* parentDevice = "UPnPDescription.DeviceInstance.ThisMustBeExactly36CharactersLong002.";
+    const char* serviceParentDevice = "UPnPDescription.DeviceInstance.ThisMustBeExactly36CharactersLong005.";
+    const char* udn = "ThisMustBeExactly36CharactersLong005";
+    const char* ServiceId = "id5_1";
+    char* service_id = NULL;
+    amxc_var_t values;
+    amxc_var_t ret;
+    amxd_dm_t* dm = test_get_dm();
+    amxd_object_t* device_obj = NULL;
+    amxd_object_t* service_obj = NULL;
+
+    amxc_var_init(&values);
+    amxc_var_init(&ret);
+
+    assert_null(amxd_dm_findf(dm, "Devices.Device.%s.", udn));
+
+    /* Add a service */
+    amxc_var_set_type(&values, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &values, "ParentDevice", serviceParentDevice);
+    amxc_var_add_key(cstring_t, &values, "ServiceId", ServiceId);
+    amxc_var_add_key(cstring_t, &values, "ServiceType", "stype1_2");
+    amxc_var_add_key(cstring_t, &values, "SCPDURL", "scp1_2");
+    amxc_var_add_key(cstring_t, &values, "ControlURL", "curl1_2");
+    amxc_var_add_key(cstring_t, &values, "EventSubURL", "surl1_2");
+
+    assert_int_equal(amxb_add(bus_ctx, "UPnPDescription.ServiceInstance.", 0, NULL, &values, &ret, 5), 0);
+    amxc_var_clean(&values);
+
+    handle_events();
+
+    /* Add a device */
+    amxc_var_set_type(&values, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &values, "UDN", udn);
+    amxc_var_add_key(cstring_t, &values, "ParentDevice", parentDevice);
+
+    assert_int_equal(amxb_add(bus_ctx, "UPnPDescription.DeviceInstance.", 0, NULL, &values, &ret, 5), 0);
+
+    handle_events();
+
+    // Check that the device is added to gmap
+    device_obj = amxd_dm_findf(dm, "Devices.Device.%s.", udn);
+    assert_non_null(device_obj);
+
+    // Check that the service is added
+    service_obj = amxd_dm_findf(dm, "Devices.Device.%s.Service.1.", udn);
+    assert_non_null(service_obj);
+    service_id = amxd_object_get_value(cstring_t, service_obj, "ServiceId", NULL);
+    assert_string_equal(service_id, ServiceId);
+
+    free(service_id);
     amxc_var_clean(&values);
     amxc_var_clean(&ret);
 }
