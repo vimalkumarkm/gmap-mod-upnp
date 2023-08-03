@@ -431,42 +431,6 @@ exit:
     amxc_string_clean(&dev);
 }
 
-/* void upnp_add_service_instance(UNUSED const char* const sig_name,
-                               const amxc_var_t* const data,
-                               UNUSED void* const priv) {
-    amxc_string_t dev;
-    sync_ctx_service_llist_entry_t* sync_entry = calloc(1, sizeof(sync_ctx_service_llist_entry_t));
-    amxc_htable_t* entry_table = mod_upnp_get_entry_table();
-
-    amxc_string_init(&dev, 36);
-    amxc_llist_it_init(&sync_entry->it);
-
-    amxc_string_set(&dev, GETP_CHAR(data, "parameters.ParentDevice"));
-
-    amxc_string_replace(&dev, UPNP_DEVICE_PATH, "", 1);
-    amxc_string_replace(&dev, ".", "", 1);
-
-    when_str_empty(amxc_string_get(&dev, 0), exit)
-
-    sync_entry->device_name = amxc_string_take_buffer(&dev);
-    sync_entry->upnp_index = GET_INT32(data, "index");
-
-    if(service_already_present(sync_entry->device_name, GETP_CHAR(data, "parameters.ServiceId")) ||
-       (amxc_htable_get(entry_table, sync_entry->device_name) == NULL)) {
-        free(sync_entry->device_name);
-        amxc_llist_it_clean(&sync_entry->it, NULL);
-        free(sync_entry);
-        goto exit;
-    }
-
-    sync_entry->gmap_index = gmap_add_instance(sync_entry->device_name, "Service.", NULL);
-    when_failed_trace(mod_upnp_sync_device_service(sync_entry), exit, ERROR,
-                      "Could not sync the service object '%s' for the %s device", GETP_CHAR(data, "parameters.ServiceId"), sync_entry->device_name);
-
-   exit:
-    amxc_string_clean(&dev);
-   } */
-
 void upnp_remove_deviceinstance(UNUSED const char* const sig_name,
                                 UNUSED const amxc_var_t* const data,
                                 UNUSED void* const priv) {
