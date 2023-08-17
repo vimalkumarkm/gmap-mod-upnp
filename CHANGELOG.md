@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.1.4 - 2023-08-17(13:22:28 +0000)
+
+### Other
+
+- [gmap][mod-upnp] index in the 'ParentDevice' path does not work
+
 ## Release v0.1.3 - 2023-08-03(11:36:56 +0000)
 
 ### Other
