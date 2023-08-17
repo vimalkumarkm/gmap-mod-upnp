@@ -187,17 +187,31 @@ static amxd_status_t get_all_upnp_devices(amxc_var_t* devices) {
 }
 
 static char* get_udn_from_parent_path(const char* parent_path) {
-    amxc_string_t dev;
     char* udn = NULL;
+    amxb_bus_ctx_t* upnp_ctx = amxb_be_who_has(UPNP_DEVICE_PATH);
+    amxc_string_t dev;
+    amxc_var_t params;
+    amxc_var_init(&params);
+
+    when_str_empty(parent_path, exit);
 
     amxc_string_init(&dev, 36);
     amxc_string_set(&dev, parent_path);
     amxc_string_replace(&dev, UPNP_DEVICE_PATH, "", 1);
     amxc_string_replace(&dev, ".", "", 1);
 
-    udn = amxc_string_take_buffer(&dev);
+    if(amxc_string_is_numeric(&dev)) {
+        when_failed_trace(amxb_get(upnp_ctx, parent_path, 0, &params, gmap_get_timeout()), exit, ERROR,
+                          "The requested 'ParentDevice' path does not exist: %s", parent_path);
+        udn = strdup(GET_CHAR(GETI_ARG(GETI_ARG(&params, 0), 0), "UDN"));
 
-    amxc_string_clean(&dev);
+        amxc_string_clean(&dev);
+    } else {
+        udn = amxc_string_take_buffer(&dev);
+    }
+
+exit:
+    amxc_var_clean(&params);
     return udn;
 }
 
@@ -218,6 +232,11 @@ static amxd_status_t link_all_lower_devices(const char* udn) {
         const char* child_udn = GET_CHAR(var, "UDN");
         const char* child_parent_path = GET_CHAR(var, "ParentDevice");
         char* child_parent = get_udn_from_parent_path(child_parent_path);
+
+        if((child_parent == NULL) || (child_parent[0] == '\0')) {
+            free(child_parent);
+            continue;
+        }
 
         gmap_parent = gmap_device_get(child_parent, GMAP_NO_DETAILS | GMAP_NO_ACTIONS);
         gmap_child = gmap_device_get(child_udn, GMAP_NO_DETAILS | GMAP_NO_ACTIONS);
@@ -247,10 +266,6 @@ static amxd_status_t mod_upnp_link_devices(const amxc_var_t* const data) {
     if((parent_path == NULL) || (parent_path[0] == '\0')) {
         char* ip_dev = gmap_devices_findByIp(GETP_CHAR(data, "parameters.IPAddress"));
 
-        // Check that there are no lower devices not yet linked, but already present in gmap
-        ret = link_all_lower_devices(udn);
-        when_failed(ret, exit);
-
         // Use the IP address to get the device key of the gmap parent device
         when_str_empty(ip_dev, exit);
         ret = gmap_devices_setLink(ip_dev, udn, "upnp") == 1 ? amxd_status_ok : amxd_status_unknown_error;
@@ -258,17 +273,30 @@ static amxd_status_t mod_upnp_link_devices(const amxc_var_t* const data) {
         free(ip_dev);
         when_failed(ret, exit);
     } else {
+        amxc_var_t* gmap_parent = NULL;
         char* parent = get_udn_from_parent_path(parent_path);
-        amxc_var_t* gmap_parent = gmap_device_get(parent, GMAP_NO_DETAILS | GMAP_NO_ACTIONS);
+
+        if((parent == NULL) || (parent[0] == '\0')) {
+            free(parent);
+            goto exit;
+        }
+
+        gmap_parent = gmap_device_get(parent, GMAP_NO_DETAILS | GMAP_NO_ACTIONS);
 
         if(gmap_parent) {
             ret = gmap_devices_setLink(parent, udn, "upnp") == 1 ? amxd_status_ok : amxd_status_unknown_error;
+            if(ret != 0) {
+                free(parent);
+                goto exit;
+            }
         }
 
         free(parent);
         amxc_var_delete(&gmap_parent);
-        when_failed(ret, exit);
     }
+
+    ret = link_all_lower_devices(udn);
+
 exit:
     return ret;
 }
