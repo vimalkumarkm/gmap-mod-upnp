@@ -1,3 +1,9 @@
+gmap-mod-upnp (0.1.5) unstable; urgency=medium
+
+  * Make component available on gitlab.softathome.com
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 07 Sep 2023 12:12:59 +0000
+
 gmap-mod-upnp (0.1.4) unstable; urgency=medium
 
   * [gmap][mod-upnp] index in the 'ParentDevice' path does not work
