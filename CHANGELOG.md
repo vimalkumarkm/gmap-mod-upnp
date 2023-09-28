@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.1.6 - 2023-09-28(10:38:40 +0000)
+
+### Other
+
+- [gmap] [self] [mod] Self can be started after the modules, causing some detection issues.
+
 ## Release v0.1.5 - 2023-09-07(12:12:59 +0000)
 
 ### Other

@@ -1,3 +1,9 @@
+gmap-mod-upnp (0.1.6) unstable; urgency=medium
+
+  * [gmap] [self] [mod] Self can be started after the modules, causing some detection issues.
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 28 Sep 2023 10:38:40 +0000
+
 gmap-mod-upnp (0.1.5) unstable; urgency=medium
 
   * Make component available on gitlab.softathome.com
