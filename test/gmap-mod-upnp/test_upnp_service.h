@@ -65,6 +65,10 @@
 extern "C" {
 #endif
 
+#include <gmap/gmap_devices.h>
+#include <gmap/gmap_device.h>
+#include <gmap/gmap.h>
+
 #include <amxc/amxc.h>
 #include <amxp/amxp.h>
 #include <amxd/amxd_types.h>
@@ -97,6 +101,10 @@ amxd_status_t _find(amxd_object_t* object,
                     amxd_function_t* func,
                     amxc_var_t* args,
                     amxc_var_t* ret);
+gmap_query_t* __wrap_gmap_query_open_ext(const char* expression,
+                                         const char* name,
+                                         gmap_query_cb_t fn,
+                                         void* user_data);
 
 int test_mod_upnp_setup(void** state);
 int test_mod_upnp_teardown(void** state);
@@ -105,6 +113,7 @@ void test_mod_upnp_adds_existing_devices(void** state);
 void test_mod_upnp_add_second_service_instance(void** state);
 void test_mod_upnp_add_device_with_non_existing_parent(void** state);
 void test_mod_upnp_add_device_parent_later(void** state);
+void test_mod_upnp_add_ip_device_later(void** state);
 void test_mod_upnp_add_lower_linked_device(void** state);
 void test_add_service_before_device_instance(void** state);
 void test_mod_upnp_remove_service_instance(void** state);

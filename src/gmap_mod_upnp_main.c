@@ -72,6 +72,7 @@
 #define ME "gmap-mod-upnp"
 #define UPNP_DEVICE_PATH "UPnPDescription.DeviceInstance."
 #define UPNP_SERVICE_PATH "UPnPDescription.ServiceInstance."
+#define UPNP_PREFIX "UPnP-"
 
 typedef struct _mod_upnp {
     amxd_dm_t* dm;
@@ -81,6 +82,7 @@ typedef struct _mod_upnp {
     amxb_subscription_t* upnp_device_subscription_del;
     amxb_subscription_t* upnp_service_subscription_del;
     amxc_htable_t entry_table;
+    amxc_htable_t query_table;
 } mod_upnp_t;
 
 static mod_upnp_t mod_upnp;
@@ -132,53 +134,6 @@ exit:
     return ret;
 }
 
-UNUSED static int mod_upnp_sync_service_instance_list(amxb_bus_ctx_t* upnp_ctx) {
-    int ret = 1;
-    amxc_string_t expr;
-    amxc_var_t services;
-
-    amxc_var_init(&services);
-    amxc_string_init(&expr, 0);
-
-    amxc_string_appendf(&expr, "%s*.", UPNP_SERVICE_PATH);
-
-    ret = amxb_get(upnp_ctx, amxc_string_get(&expr, 0), 0, &services, gmap_get_timeout());
-    when_failed_trace(ret, exit, ERROR, "Could not fetch %s*.", UPNP_DEVICE_PATH);
-
-    amxc_htable_for_each(it, amxc_var_constcast(amxc_htable_t, GETI_ARG(&services, 0))) {
-        int32_t index = 0;
-        amxc_var_t event_params;
-        amxc_var_t* service = NULL;
-        amxc_string_t path;
-
-        amxc_var_init(&event_params);
-        amxc_string_init(&path, 0);
-
-        amxc_var_set_type(&event_params, AMXC_VAR_ID_HTABLE);
-        amxc_string_set(&path, amxc_htable_it_get_key(it));
-
-        amxc_string_replace(&path, UPNP_SERVICE_PATH, "", 1);
-        amxc_string_replace(&path, ".", "", 1);
-
-        index = atoi(amxc_string_get(&path, 0));
-        service = amxc_htable_it_get_data(it, amxc_var_t, hit);
-
-        amxc_var_add_key(int32_t, &event_params, "index", index);
-        amxc_var_add_key(amxc_htable_t, &event_params, "parameters", amxc_var_constcast(amxc_htable_t, service));
-
-        upnp_add_service_instance(NULL, &event_params, NULL);
-
-        amxc_var_clean(&event_params);
-        amxc_string_clean(&path);
-    }
-
-exit:
-    amxc_string_clean(&expr);
-    amxc_var_clean(&services);
-
-    return ret;
-}
-
 static int mod_upnp_init(amxd_dm_t* dm, amxo_parser_t* parser) {
     amxb_bus_ctx_t* upnp_ctx = NULL;
     amxb_bus_ctx_t* gmap_ctx = NULL;
@@ -190,6 +145,7 @@ static int mod_upnp_init(amxd_dm_t* dm, amxo_parser_t* parser) {
 
     amxc_string_init(&expr, 0);
     amxc_htable_init(&mod_upnp.entry_table, 100);
+    amxc_htable_init(&mod_upnp.query_table, 100);
 
     upnp_ctx = amxb_be_who_has(UPNP_DEVICE_PATH);
     when_null_trace(upnp_ctx, exit, ERROR, "Could not find %s", UPNP_DEVICE_PATH);
@@ -244,9 +200,6 @@ static int mod_upnp_init(amxd_dm_t* dm, amxo_parser_t* parser) {
     ret = mod_upnp_sync_device_instance_list(upnp_ctx);
     when_failed_trace(ret, exit, ERROR, "Could not sync the already existing devices");
 
-    /* ret = mod_upnp_sync_service_instance_list(upnp_ctx);
-       when_failed_trace(ret, exit, ERROR, "Could not sync the already existing services"); */
-
 exit:
     amxc_string_clean(&expr);
     return ret;
@@ -262,6 +215,7 @@ static void mod_upnp_clean(void) {
     amxb_subscription_delete(&mod_upnp.upnp_device_subscription_del);
 
     amxc_htable_clean(&mod_upnp.entry_table, mod_upnp_clean_device_entry);
+    amxc_htable_clean(&mod_upnp.query_table, mod_upnp_clean_query_entry);
 }
 
 void mod_upnp_clean_device_entry(UNUSED const char* key, amxc_htable_it_t* it) {
@@ -286,8 +240,20 @@ void mod_upnp_clean_sync_entry(amxc_llist_it_t* it) {
     free(entry);
 }
 
+void mod_upnp_clean_query_entry(UNUSED const char* key, amxc_htable_it_t* it) {
+    query_htable_entry_t* entry = amxc_container_of(it, query_htable_entry_t, it);
+
+    gmap_query_close(entry->query);
+
+    free(entry);
+}
+
 amxc_htable_t* mod_upnp_get_entry_table(void) {
     return &mod_upnp.entry_table;
+}
+
+amxc_htable_t* mod_upnp_get_query_table(void) {
+    return &mod_upnp.query_table;
 }
 
 int _gmap_upnp_main(int reason,

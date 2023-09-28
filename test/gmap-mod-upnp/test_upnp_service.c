@@ -315,6 +315,14 @@ amxd_status_t _find(amxd_object_t* object,
     return amxd_status_ok;
 }
 
+gmap_query_t* __wrap_gmap_query_open_ext(const char* expression, UNUSED const char* name, UNUSED gmap_query_cb_t fn, UNUSED void* user_data) {
+    amxc_htable_t* ht = user_data;
+    amxc_htable_delete(&ht, variant_htable_it_free);
+    check_expected(expression);
+
+    return NULL;
+}
+
 static void load_mib_module() {
     amxo_parser_t* parser = test_get_parser();
     amxd_dm_t* dm = test_get_dm();
@@ -380,7 +388,7 @@ void test_mod_upnp_adds_existing_devices(UNUSED void** state) {
         for each upnp DeviceInstance and DeviceService.
         This tests checks that those instances exist and contain the correct parameters.
      */
-    const char* name = "ThisMustBeExactly36CharactersLong001";
+    const char* name = "UPnP-ThisMustBeExactly36CharactersLong001";
     const char* udn = NULL;
     const char* manu = NULL;
     const char* service_id = NULL;
@@ -429,7 +437,7 @@ void test_mod_upnp_add_second_service_instance(UNUSED void** state) {
         Add a second service instance with the same parent device.
         Now a second service should be added to the gmap device.
      */
-    const char* name = "ThisMustBeExactly36CharactersLong001";
+    const char* name = "UPnP-ThisMustBeExactly36CharactersLong001";
     const char* parentDevice = "UPnPDescription.DeviceInstance.ThisMustBeExactly36CharactersLong001.";
     const char* ServiceId = "id1_2";
     amxc_var_t values;
@@ -475,6 +483,7 @@ void test_mod_upnp_add_device_with_non_existing_parent(UNUSED void** state) {
      */
     const char* parentDevice = "UPnPDescription.DeviceInstance.ThisMustBeExactly36CharactersLong003.";
     const char* udn = "ThisMustBeExactly36CharactersLong002";
+    const char* name = "UPnP-ThisMustBeExactly36CharactersLong002";
     amxc_var_t values;
     amxc_var_t ret;
     amxd_dm_t* dm = test_get_dm();
@@ -484,7 +493,7 @@ void test_mod_upnp_add_device_with_non_existing_parent(UNUSED void** state) {
     amxc_var_init(&values);
     amxc_var_init(&ret);
 
-    assert_null(amxd_dm_findf(dm, "Devices.Device.%s.", udn));
+    assert_null(amxd_dm_findf(dm, "Devices.Device.%s.", name));
 
     amxc_var_set_type(&values, AMXC_VAR_ID_HTABLE);
     amxc_var_add_key(cstring_t, &values, "UDN", udn);
@@ -495,7 +504,7 @@ void test_mod_upnp_add_device_with_non_existing_parent(UNUSED void** state) {
     handle_events();
 
     // Check that the device is added to gmap
-    service_obj = amxd_dm_findf(dm, "Devices.Device.%s.", udn);
+    service_obj = amxd_dm_findf(dm, "Devices.Device.%s.", name);
     assert_non_null(service_obj);
 
     // Check that it is the correct device
@@ -517,6 +526,7 @@ void test_mod_upnp_add_device_parent_later(UNUSED void** state) {
         It also should link to a gmap device which contains the correct IP address.
      */
     const char* udn = "ThisMustBeExactly36CharactersLong003";
+    const char* name = "UPnP-ThisMustBeExactly36CharactersLong003";
     amxc_var_t values;
     amxc_var_t ret;
     amxd_dm_t* dm = test_get_dm();
@@ -526,7 +536,7 @@ void test_mod_upnp_add_device_parent_later(UNUSED void** state) {
     amxc_var_init(&values);
     amxc_var_init(&ret);
 
-    assert_null(amxd_dm_findf(dm, "Devices.Device.%s.", udn));
+    assert_null(amxd_dm_findf(dm, "Devices.Device.%s.", name));
 
     amxc_var_set_type(&values, AMXC_VAR_ID_HTABLE);
     amxc_var_add_key(cstring_t, &values, "UDN", udn);
@@ -538,7 +548,7 @@ void test_mod_upnp_add_device_parent_later(UNUSED void** state) {
     handle_events();
 
     // Check that the device is added to gmap
-    service_obj = amxd_dm_findf(dm, "Devices.Device.%s.", udn);
+    service_obj = amxd_dm_findf(dm, "Devices.Device.%s.", name);
     assert_non_null(service_obj);
 
     // Check that it is the correct device
@@ -556,13 +566,36 @@ void test_mod_upnp_add_device_parent_later(UNUSED void** state) {
     amxc_var_clean(&ret);
 }
 
+void test_mod_upnp_add_ip_device_later(UNUSED void** state) {
+    /*
+        Checks that it makes a query to wait for a not yet existing device
+     */
+    amxc_var_t values;
+    const char* udn = "ThisMustBeExactly36CharactersLong004";
+
+    amxc_var_init(&values);
+
+    amxc_var_set_type(&values, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &values, "UDN", udn);
+    amxc_var_add_key(cstring_t, &values, "ParentDevice", "");
+    amxc_var_add_key(cstring_t, &values, "IPAddress", "192.168.1.30");
+
+    expect_string(__wrap_gmap_query_open_ext, expression, "ipv4 && has_instance(\"IPv4Address\", \".Address == '192.168.1.30' && .Status == 'reachable'\")");
+
+    assert_int_equal(amxb_add(bus_ctx, "UPnPDescription.DeviceInstance.", 0, NULL, &values, NULL, 5), 0);
+    handle_events();
+
+    amxc_var_clean(&values);
+}
+
 void test_mod_upnp_add_lower_linked_device(UNUSED void** state) {
     /*
         Check that a service can be added to gmap with a certain ParentDevice.
         The ParentDevice already exists and thus the device should be linked to it.
      */
     const char* parentDevice = "UPnPDescription.DeviceInstance.ThisMustBeExactly36CharactersLong003.";
-    const char* udn = "ThisMustBeExactly36CharactersLong004";
+    const char* udn = "ThisMustBeExactly36CharactersLong005";
+    const char* name = "UPnP-ThisMustBeExactly36CharactersLong005";
     amxc_var_t values;
     amxc_var_t ret;
     amxd_dm_t* dm = test_get_dm();
@@ -572,7 +605,7 @@ void test_mod_upnp_add_lower_linked_device(UNUSED void** state) {
     amxc_var_init(&values);
     amxc_var_init(&ret);
 
-    assert_null(amxd_dm_findf(dm, "Devices.Device.%s.", udn));
+    assert_null(amxd_dm_findf(dm, "Devices.Device.%s.", name));
 
     amxc_var_set_type(&values, AMXC_VAR_ID_HTABLE);
     amxc_var_add_key(cstring_t, &values, "UDN", udn);
@@ -583,7 +616,7 @@ void test_mod_upnp_add_lower_linked_device(UNUSED void** state) {
     handle_events();
 
     // Check that the device is added to gmap
-    service_obj = amxd_dm_findf(dm, "Devices.Device.%s.", udn);
+    service_obj = amxd_dm_findf(dm, "Devices.Device.%s.", name);
     assert_non_null(service_obj);
 
     // Check that it is the correct device
@@ -605,8 +638,9 @@ void test_add_service_before_device_instance(UNUSED void** state) {
      * when the device is added.
      */
     const char* parentDevice = "UPnPDescription.DeviceInstance.ThisMustBeExactly36CharactersLong002.";
-    const char* serviceParentDevice = "UPnPDescription.DeviceInstance.ThisMustBeExactly36CharactersLong005.";
-    const char* udn = "ThisMustBeExactly36CharactersLong005";
+    const char* serviceParentDevice = "UPnPDescription.DeviceInstance.ThisMustBeExactly36CharactersLong006.";
+    const char* udn = "ThisMustBeExactly36CharactersLong006";
+    const char* name = "UPnP-ThisMustBeExactly36CharactersLong006";
     const char* ServiceId = "id5_1";
     char* service_id = NULL;
     amxc_var_t values;
@@ -618,7 +652,7 @@ void test_add_service_before_device_instance(UNUSED void** state) {
     amxc_var_init(&values);
     amxc_var_init(&ret);
 
-    assert_null(amxd_dm_findf(dm, "Devices.Device.%s.", udn));
+    assert_null(amxd_dm_findf(dm, "Devices.Device.%s.", name));
 
     /* Add a service */
     amxc_var_set_type(&values, AMXC_VAR_ID_HTABLE);
@@ -644,11 +678,11 @@ void test_add_service_before_device_instance(UNUSED void** state) {
     handle_events();
 
     // Check that the device is added to gmap
-    device_obj = amxd_dm_findf(dm, "Devices.Device.%s.", udn);
+    device_obj = amxd_dm_findf(dm, "Devices.Device.%s.", name);
     assert_non_null(device_obj);
 
     // Check that the service is added
-    service_obj = amxd_dm_findf(dm, "Devices.Device.%s.Service.1.", udn);
+    service_obj = amxd_dm_findf(dm, "Devices.Device.%s.Service.1.", name);
     assert_non_null(service_obj);
     service_id = amxd_object_get_value(cstring_t, service_obj, "ServiceId", NULL);
     assert_string_equal(service_id, ServiceId);
@@ -663,7 +697,7 @@ void test_mod_upnp_remove_service_instance(UNUSED void** state) {
         Remove a upnp ServiceInstance. Check that it is also removed in gmap.
         It should also not remove the other services in gmap for that device.
      */
-    const char* name = "ThisMustBeExactly36CharactersLong001";
+    const char* name = "UPnP-ThisMustBeExactly36CharactersLong001";
     amxc_var_t ret;
     amxd_dm_t* dm = test_get_dm();
     amxd_object_t* service_obj = NULL;
@@ -693,7 +727,7 @@ void test_mod_upnp_remove_device_instance(UNUSED void** state) {
         Not all devices are removed. This should then be cleaned up by
         the cleanup function of gmap-mod-upnp.
      */
-    const char* name = "ThisMustBeExactly36CharactersLong001";
+    const char* name = "UPnP-ThisMustBeExactly36CharactersLong001";
     amxc_var_t ret;
     amxd_dm_t* dm = test_get_dm();
     amxd_object_t* device_obj = NULL;
@@ -719,7 +753,7 @@ void test_mod_upnp_clean_up_service_twice(UNUSED void** state) {
         It should also not remove the other services in gmap for that device.
         This is checked by valgrind, checking for freeing on a variable which has no stack.
      */
-    const char* name = "ThisMustBeExactly36CharactersLong001";
+    const char* name = "UPnP-ThisMustBeExactly36CharactersLong001";
     amxc_var_t ret;
     amxd_dm_t* dm = test_get_dm();
     amxd_object_t* service_obj = NULL;
@@ -740,7 +774,7 @@ void test_mod_upnp_remove_device_unlinks_linked_devices(UNUSED void** state) {
     /*
         Check that the when a device is removed. Its links are unlinked too.
      */
-    const char* parent = "ThisMustBeExactly36CharactersLong003";
+    const char* parent = "UPnP-ThisMustBeExactly36CharactersLong003";
     amxc_var_t ret;
     amxd_dm_t* dm = test_get_dm();
     amxd_object_t* parent_obj = NULL;
@@ -750,7 +784,7 @@ void test_mod_upnp_remove_device_unlinks_linked_devices(UNUSED void** state) {
     parent_obj = amxd_dm_findf(dm, "Devices.Device.%s.LDevice.", parent);
     assert_non_null(amxd_object_findf(parent_obj, "2"));
 
-    assert_int_equal(amxb_del(bus_ctx, "UPnPDescription.DeviceInstance.", 4, NULL, &ret, 5), 0);
+    assert_int_equal(amxb_del(bus_ctx, "UPnPDescription.DeviceInstance.", 5, NULL, &ret, 5), 0);
 
     handle_events();
 

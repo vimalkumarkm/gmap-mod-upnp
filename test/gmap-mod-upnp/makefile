@@ -5,3 +5,9 @@ SOURCES += $(wildcard ./*.c)
 OBJECTS = $(addprefix $(OBJDIR)/,$(notdir $(SOURCES:.c=.o))) 
 
 include ../test_targets.mk
+
+WRAP_FUNC=-Wl,--wrap=
+
+MOCK_WRAP = gmap_query_open_ext
+
+LDFLAGS += -g $(addprefix $(WRAP_FUNC),$(MOCK_WRAP))
