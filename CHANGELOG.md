@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.1.7 - 2023-10-19(09:44:04 +0000)
+
+### Other
+
+- [gmap][mod-upnp] Not use the UDN as Alias anymore, only index
+
 ## Release v0.1.6 - 2023-09-28(10:38:40 +0000)
 
 ### Other
