@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.1.8 - 2023-10-19(14:35:15 +0000)
+
+### Other
+
+- [gmap][mod-upnp] Fill the ModelName parameter
+
 ## Release v0.1.7 - 2023-10-19(09:44:04 +0000)
 
 ### Other
