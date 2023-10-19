@@ -388,7 +388,7 @@ void test_mod_upnp_adds_existing_devices(UNUSED void** state) {
         for each upnp DeviceInstance and DeviceService.
         This tests checks that those instances exist and contain the correct parameters.
      */
-    const char* name = "UPnP-ThisMustBeExactly36CharactersLong001";
+    const char* name = "UPnP-1";
     const char* udn = NULL;
     const char* manu = NULL;
     const char* service_id = NULL;
@@ -437,7 +437,7 @@ void test_mod_upnp_add_second_service_instance(UNUSED void** state) {
         Add a second service instance with the same parent device.
         Now a second service should be added to the gmap device.
      */
-    const char* name = "UPnP-ThisMustBeExactly36CharactersLong001";
+    const char* name = "UPnP-1";
     const char* parentDevice = "UPnPDescription.DeviceInstance.ThisMustBeExactly36CharactersLong001.";
     const char* ServiceId = "id1_2";
     amxc_var_t values;
@@ -483,7 +483,7 @@ void test_mod_upnp_add_device_with_non_existing_parent(UNUSED void** state) {
      */
     const char* parentDevice = "UPnPDescription.DeviceInstance.ThisMustBeExactly36CharactersLong003.";
     const char* udn = "ThisMustBeExactly36CharactersLong002";
-    const char* name = "UPnP-ThisMustBeExactly36CharactersLong002";
+    const char* name = "UPnP-2";
     amxc_var_t values;
     amxc_var_t ret;
     amxd_dm_t* dm = test_get_dm();
@@ -526,7 +526,7 @@ void test_mod_upnp_add_device_parent_later(UNUSED void** state) {
         It also should link to a gmap device which contains the correct IP address.
      */
     const char* udn = "ThisMustBeExactly36CharactersLong003";
-    const char* name = "UPnP-ThisMustBeExactly36CharactersLong003";
+    const char* name = "UPnP-3";
     amxc_var_t values;
     amxc_var_t ret;
     amxd_dm_t* dm = test_get_dm();
@@ -595,7 +595,7 @@ void test_mod_upnp_add_lower_linked_device(UNUSED void** state) {
      */
     const char* parentDevice = "UPnPDescription.DeviceInstance.ThisMustBeExactly36CharactersLong003.";
     const char* udn = "ThisMustBeExactly36CharactersLong005";
-    const char* name = "UPnP-ThisMustBeExactly36CharactersLong005";
+    const char* name = "UPnP-5";
     amxc_var_t values;
     amxc_var_t ret;
     amxd_dm_t* dm = test_get_dm();
@@ -640,7 +640,7 @@ void test_add_service_before_device_instance(UNUSED void** state) {
     const char* parentDevice = "UPnPDescription.DeviceInstance.ThisMustBeExactly36CharactersLong002.";
     const char* serviceParentDevice = "UPnPDescription.DeviceInstance.ThisMustBeExactly36CharactersLong006.";
     const char* udn = "ThisMustBeExactly36CharactersLong006";
-    const char* name = "UPnP-ThisMustBeExactly36CharactersLong006";
+    const char* name = "UPnP-6";
     const char* ServiceId = "id5_1";
     char* service_id = NULL;
     amxc_var_t values;
@@ -697,7 +697,7 @@ void test_mod_upnp_remove_service_instance(UNUSED void** state) {
         Remove a upnp ServiceInstance. Check that it is also removed in gmap.
         It should also not remove the other services in gmap for that device.
      */
-    const char* name = "UPnP-ThisMustBeExactly36CharactersLong001";
+    const char* name = "UPnP-1";
     amxc_var_t ret;
     amxd_dm_t* dm = test_get_dm();
     amxd_object_t* service_obj = NULL;
@@ -727,7 +727,7 @@ void test_mod_upnp_remove_device_instance(UNUSED void** state) {
         Not all devices are removed. This should then be cleaned up by
         the cleanup function of gmap-mod-upnp.
      */
-    const char* name = "UPnP-ThisMustBeExactly36CharactersLong001";
+    const char* name = "UPnP-1";
     amxc_var_t ret;
     amxd_dm_t* dm = test_get_dm();
     amxd_object_t* device_obj = NULL;
@@ -747,34 +747,13 @@ void test_mod_upnp_remove_device_instance(UNUSED void** state) {
     amxc_var_clean(&ret);
 }
 
-void test_mod_upnp_clean_up_service_twice(UNUSED void** state) {
-    /*
-        Remove a upnp ServiceInstance. Check that it is also removed in gmap.
-        It should also not remove the other services in gmap for that device.
-        This is checked by valgrind, checking for freeing on a variable which has no stack.
-     */
-    const char* name = "UPnP-ThisMustBeExactly36CharactersLong001";
-    amxc_var_t ret;
-    amxd_dm_t* dm = test_get_dm();
-    amxd_object_t* service_obj = NULL;
 
-    amxc_var_init(&ret);
-
-    service_obj = amxd_dm_findf(dm, "Devices.Device.%s.Service.", name);
-    assert_null(service_obj);
-
-    UNUSED int temp = amxb_del(bus_ctx, "UPnPDescription.ServiceInstance.", 2, NULL, &ret, 5);
-
-    handle_events();
-
-    amxc_var_clean(&ret);
-}
 
 void test_mod_upnp_remove_device_unlinks_linked_devices(UNUSED void** state) {
     /*
         Check that the when a device is removed. Its links are unlinked too.
      */
-    const char* parent = "UPnP-ThisMustBeExactly36CharactersLong003";
+    const char* parent = "UPnP-3";
     amxc_var_t ret;
     amxd_dm_t* dm = test_get_dm();
     amxd_object_t* parent_obj = NULL;

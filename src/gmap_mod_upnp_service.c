@@ -82,15 +82,39 @@
 #define UPNP_PREFIX "UPnP-"
 
 static amxd_status_t mod_upnp_link_devices(const amxc_var_t* const data);
+static char* get_udn_from_parent_path(const char* parent_path);
 
-static char* get_udn_from_parent_path(const char* parent_path) {
-    char* udn = NULL;
+/* The return char needs to be freed, as get_udn_from_parent_path allocates memory for it */
+static char* get_gmap_name_from_udn(const char* udn) {
+    char* gmap_name = NULL;
     amxb_bus_ctx_t* upnp_ctx = amxb_be_who_has(UPNP_DEVICE_PATH);
-    amxc_string_t dev;
     amxc_var_t params;
-    amxc_string_t alias;
+    amxc_string_t path;
+
+    when_str_empty(udn, exit);
 
     amxc_var_init(&params);
+    amxc_string_init(&path, 0);
+    amxc_string_setf(&path, "UPnPDescription.DeviceInstance.[UDN == '%s'].", udn);
+
+    amxb_get(upnp_ctx, amxc_string_get(&path, 0), 0, &params, gmap_get_timeout());
+
+    // amxb_get doesnt return the index, but returns the path with an index in the key
+    gmap_name = get_udn_from_parent_path(amxc_var_key(GETI_ARG(GETI_ARG(&params, 0), 0)));
+
+    amxc_var_clean(&params);
+    amxc_string_clean(&path);
+
+exit:
+    return gmap_name;
+}
+
+/* The return char needs to be freed */
+static char* get_udn_from_parent_path(const char* parent_path) {
+    char* udn = NULL;
+    amxc_string_t dev;
+    amxc_string_t alias;
+
     amxc_string_init(&dev, 36);
     amxc_string_init(&alias, 0);
     when_str_empty(parent_path, exit);
@@ -100,20 +124,15 @@ static char* get_udn_from_parent_path(const char* parent_path) {
     amxc_string_replace(&dev, ".", "", 1);
 
     if(amxc_string_is_numeric(&dev)) {
-        when_failed_trace(amxb_get(upnp_ctx, parent_path, 0, &params, gmap_get_timeout()), exit, ERROR,
-                          "The requested 'ParentDevice' path does not exist: %s", parent_path);
-        amxc_string_setf(&alias, "%s%s", UPNP_PREFIX, GET_CHAR(GETI_ARG(GETI_ARG(&params, 0), 0), "UDN"));
-        udn = amxc_string_take_buffer(&alias);
-
-    } else {
         amxc_string_setf(&alias, "%s%s", UPNP_PREFIX, amxc_string_get(&dev, 0));
         udn = amxc_string_take_buffer(&alias);
+    } else {
+        udn = get_gmap_name_from_udn(amxc_string_get(&dev, 0));
     }
 
 exit:
     amxc_string_clean(&dev);
     amxc_string_clean(&alias);
-    amxc_var_clean(&params);
     return udn;
 }
 
@@ -240,26 +259,24 @@ static amxd_status_t link_all_lower_devices(const char* udn) {
         amxc_var_t* var = amxc_htable_it_get_data(it, amxc_var_t, hit);
         amxc_var_t* gmap_parent = NULL;
         amxc_var_t* gmap_child = NULL;
-        amxc_string_t child_udn;
+        char* child_udn = get_gmap_name_from_udn(GET_CHAR(var, "UDN"));
         char* child_parent = get_udn_from_parent_path(GET_CHAR(var, "ParentDevice"));
 
         if((child_parent == NULL) || (child_parent[0] == '\0')) {
+            free(child_udn);
             free(child_parent);
             continue;
         }
 
-        amxc_string_init(&child_udn, 0);
-        amxc_string_setf(&child_udn, "%s%s", UPNP_PREFIX, GET_CHAR(var, "UDN"));
-
         gmap_parent = gmap_device_get(child_parent, GMAP_NO_DETAILS | GMAP_NO_ACTIONS);
-        gmap_child = gmap_device_get(amxc_string_get(&child_udn, 0), GMAP_NO_DETAILS | GMAP_NO_ACTIONS);
+        gmap_child = gmap_device_get(child_udn, GMAP_NO_DETAILS | GMAP_NO_ACTIONS);
 
         if((strcmp(udn, child_parent) == 0) && gmap_parent && gmap_child) {
-            ret = gmap_devices_setLink(udn, amxc_string_get(&child_udn, 0), "upnp") == 1 ? amxd_status_ok : amxd_status_unknown_error;
+            ret = gmap_devices_setLink(udn, child_udn, "upnp") == 1 ? amxd_status_ok : amxd_status_unknown_error;
         }
 
         free(child_parent);
-        amxc_string_clean(&child_udn);
+        free(child_udn);
         amxc_var_delete(&gmap_parent);
         amxc_var_delete(&gmap_child);
         when_failed(ret, exit);
@@ -303,7 +320,7 @@ static amxd_status_t mod_upnp_link_devices(const amxc_var_t* const data) {
     amxc_string_t udn_string;
 
     amxc_string_init(&udn_string, 0);
-    amxc_string_setf(&udn_string, "%s%s", UPNP_PREFIX, GETP_CHAR(data, "parameters.UDN"));
+    amxc_string_setf(&udn_string, "%s%d", UPNP_PREFIX, GET_INT32(data, "index"));
     udn = amxc_string_get(&udn_string, 0);
 
     // Check if the ParentDevice param is filled in. If not the device is a root device.
@@ -445,7 +462,7 @@ void upnp_add_device_instance(UNUSED const char* const sig_name,
     const char* udn = NULL;
 
     amxc_string_init(&udn_string, 0);
-    amxc_string_setf(&udn_string, "%s%s", UPNP_PREFIX, GETP_CHAR(data, "parameters.UDN"));
+    amxc_string_setf(&udn_string, "%s%d", UPNP_PREFIX, GET_INT32(data, "index"));
 
     udn = amxc_string_get(&udn_string, 0);
     when_str_empty(udn, exit);
@@ -522,7 +539,7 @@ void upnp_remove_deviceinstance(UNUSED const char* const sig_name,
     amxc_htable_t* entry_table = mod_upnp_get_entry_table();
     amxc_string_t name;
     amxc_string_init(&name, 0);
-    amxc_string_setf(&name, "%s%s", UPNP_PREFIX, GETP_CHAR(data, "parameters.UDN"));
+    amxc_string_setf(&name, "%s%d", UPNP_PREFIX, GET_INT32(data, "index"));
 
     amxc_htable_it_t* hit = amxc_htable_get(entry_table, amxc_string_get(&name, 0));
     ctx_htable_device_entry_t* entry = amxc_container_of(hit, ctx_htable_device_entry_t, it);
