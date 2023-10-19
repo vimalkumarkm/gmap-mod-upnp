@@ -42,3 +42,4 @@ INITDIR ?= /etc/init.d
 ACLDIR ?= /etc/acl
 DOCDIR ?= $(PREFIX)share/doc/gmap-mod-upnp
 PROCMONDIR ?= $(PREFIX)lib/processmonitor/scripts
+

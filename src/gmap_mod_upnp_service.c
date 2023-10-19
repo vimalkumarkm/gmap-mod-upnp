@@ -162,6 +162,10 @@ static amxs_status_t mod_upnp_sync_device_params(ctx_htable_device_entry_t* entr
                                             "ManufacturerURL",
                                             AMXS_SYNC_DEFAULT);
     ret |= amxs_sync_ctx_add_new_copy_param(entry->ctx_device,
+                                            "ModelName",
+                                            "ModelName",
+                                            AMXS_SYNC_DEFAULT);
+    ret |= amxs_sync_ctx_add_new_copy_param(entry->ctx_device,
                                             "ModelDescription",
                                             "ModelDescription",
                                             AMXS_SYNC_DEFAULT);
