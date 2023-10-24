@@ -136,7 +136,7 @@ exit:
     return udn;
 }
 
-static amxs_status_t mod_upnp_sync_device_params(ctx_htable_device_entry_t* entry) {
+static amxs_status_t mod_upnp_sync_device_params(ctx_htable_device_entry_t* entry, const char* discovery_path) {
     amxs_status_t ret = amxs_status_ok;
     amxc_string_t upnp_device_path;
     amxc_string_t gmap_device_path;
@@ -195,6 +195,15 @@ static amxs_status_t mod_upnp_sync_device_params(ctx_htable_device_entry_t* entr
                                             AMXS_SYNC_DEFAULT);
 
     ret |= amxs_sync_ctx_start_sync(entry->ctx_device);
+
+    if((discovery_path != NULL) && (discovery_path[0] != '\0')) {
+        ret |= amxs_sync_ctx_new(&entry->ctx_discovery, discovery_path, amxc_string_get(&gmap_device_path, 0), AMXS_SYNC_ONLY_A_TO_B);
+        ret |= amxs_sync_ctx_add_new_copy_param(entry->ctx_discovery,
+                                                "Server",
+                                                "Server",
+                                                AMXS_SYNC_DEFAULT);
+        ret |= amxs_sync_ctx_start_sync(entry->ctx_discovery);
+    }
 
     amxc_string_clean(&gmap_device_path);
     amxc_string_clean(&upnp_device_path);
@@ -496,7 +505,7 @@ void upnp_add_device_instance(UNUSED const char* const sig_name,
     amxc_htable_insert(entry_table, udn, &entry->it);
 
     // Sync the gmap device with the parameters from the UPNP datamodel
-    when_failed_trace(mod_upnp_sync_device_params(entry), exit, ERROR, "Could not sync the %s device object", udn);
+    when_failed_trace(mod_upnp_sync_device_params(entry, GETP_CHAR(data, "parameters.DiscoveryDevice")), exit, ERROR, "Could not sync the %s device object", udn);
 
     // link device with upper device
     mod_upnp_link_devices(data);

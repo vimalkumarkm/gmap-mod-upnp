@@ -358,6 +358,7 @@ int test_mod_upnp_setup(AMXB_UNUSED void** state) {
     assert_int_equal(amxo_resolver_ftab_add(test_get_parser(), "topology", AMXO_FUNC(_topology)), 0);
     assert_int_equal(amxo_resolver_ftab_add(test_get_parser(), "find", AMXO_FUNC(_find)), 0);
 
+    assert_int_equal(test_load_dummy_remote("../common/dummy_upnpdis.odl"), 0);
     assert_int_equal(test_load_dummy_remote("../common/dummy_upnp.odl"), 0);
     assert_int_equal(test_load_dummy_remote("../common/dummy_gmap.odl"), 0);
 
