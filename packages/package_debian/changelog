@@ -1,3 +1,9 @@
+gmap-mod-upnp (0.1.9) unstable; urgency=medium
+
+  * [GMAP] Server parameter is missing for upnp devices
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 24 Oct 2023 12:16:59 +0000
+
 gmap-mod-upnp (0.1.8) unstable; urgency=medium
 
   * [gmap][mod-upnp] Fill the ModelName parameter

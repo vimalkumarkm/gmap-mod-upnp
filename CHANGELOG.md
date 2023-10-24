@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.1.9 - 2023-10-24(12:16:59 +0000)
+
+### Other
+
+- [GMAP] Server parameter is missing for upnp devices
+
 ## Release v0.1.8 - 2023-10-19(14:35:15 +0000)
 
 ### Other
