@@ -1,3 +1,13 @@
+/****************************************************************************
+**
+** Copyright (c)  2023 SoftAtHome
+**
+** The information and source code contained herein is the exclusive
+** property of SoftAtHome and may not be disclosed, examined, or
+** reproduced in whole or in part without explicit written authorization
+** of the copyright owner.
+**
+****************************************************************************/
 #ifndef UPNP_RESOLVE_H
 #define UPNP_RESOLVE_H
 
@@ -17,6 +27,7 @@ extern "C"
 #include <amxs/amxs.h>
 
 #include <gmap/gmap.h>
+#include <gmap/extensions/ip/gmap_ext_ip_devices.h>
 #include <gmap/gmap_devices.h>
 #include <gmap/gmap_devices_flags.h>
 #include <gmap/gmap_device.h>
