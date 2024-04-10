@@ -1,3 +1,9 @@
+gmap-mod-upnp (0.2.1) unstable; urgency=medium
+
+  * Make amxb timeouts configurable
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 10 Apr 2024 10:05:44 +0000
+
 gmap-mod-upnp (0.2.0) unstable; urgency=medium
 
   * [amx][gmap] move non-generic functions out of lib_gmap-client
