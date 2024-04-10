@@ -1,3 +1,5 @@
+#include "global_amxb_timeouts.odl";
+
 %config {
     // this odl will be started from gmap-server
     name = "gmap-mod-upnp";
