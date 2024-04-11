@@ -396,7 +396,7 @@ void test_mod_upnp_add_second_service_instance(UNUSED void** state) {
         Now a second service should be added to the gmap device.
      */
     const char* name = "UPnP-1";
-    const char* parentDevice = "UPnPDescription.DeviceInstance.ThisMustBeExactly36CharactersLong001.";
+    const char* parentDevice = "UPnPDescription.DeviceInstance.1.";
     const char* ServiceId = "id1_2";
     amxc_var_t values;
     amxc_var_t ret;
@@ -439,7 +439,7 @@ void test_mod_upnp_add_device_with_non_existing_parent(UNUSED void** state) {
         Altough this parent is not yet added to gmap.
         This should cause no linking to happen in between the gmap devices.
      */
-    const char* parentDevice = "UPnPDescription.DeviceInstance.ThisMustBeExactly36CharactersLong003.";
+    const char* parentDevice = "UPnPDescription.DeviceInstance.3.";
     const char* udn = "ThisMustBeExactly36CharactersLong002";
     const char* name = "UPnP-2";
     amxc_var_t values;
@@ -551,7 +551,7 @@ void test_mod_upnp_add_lower_linked_device(UNUSED void** state) {
         Check that a service can be added to gmap with a certain ParentDevice.
         The ParentDevice already exists and thus the device should be linked to it.
      */
-    const char* parentDevice = "UPnPDescription.DeviceInstance.ThisMustBeExactly36CharactersLong003.";
+    const char* parentDevice = "UPnPDescription.DeviceInstance.3.";
     const char* udn = "ThisMustBeExactly36CharactersLong005";
     const char* name = "UPnP-5";
     amxc_var_t values;
@@ -595,8 +595,8 @@ void test_add_service_before_device_instance(UNUSED void** state) {
      * Check that a service that is added to UPNPDescription before the device is still added
      * when the device is added.
      */
-    const char* parentDevice = "UPnPDescription.DeviceInstance.ThisMustBeExactly36CharactersLong002.";
-    const char* serviceParentDevice = "UPnPDescription.DeviceInstance.ThisMustBeExactly36CharactersLong006.";
+    const char* parentDevice = "UPnPDescription.DeviceInstance.2.";
+    const char* serviceParentDevice = "UPnPDescription.DeviceInstance.6.";
     const char* udn = "ThisMustBeExactly36CharactersLong006";
     const char* name = "UPnP-6";
     const char* ServiceId = "id5_1";
@@ -704,8 +704,6 @@ void test_mod_upnp_remove_device_instance(UNUSED void** state) {
 
     amxc_var_clean(&ret);
 }
-
-
 
 void test_mod_upnp_remove_device_unlinks_linked_devices(UNUSED void** state) {
     /*

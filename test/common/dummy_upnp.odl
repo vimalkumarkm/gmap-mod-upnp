@@ -261,7 +261,7 @@
     }
     object UPnPDescription.ServiceInstance {
         instance add() {
-            parameter ParentDevice = "UPnPDescription.DeviceInstance.ThisMustBeExactly36CharactersLong001.";
+            parameter ParentDevice = "UPnPDescription.DeviceInstance.1.";
             parameter ServiceId = "id1_1";
             parameter ServiceType = "stype1";
             parameter SCPDURL = "scp1";

@@ -36,58 +36,34 @@
 #define UPNP_PREFIX "UPnP-"
 
 static amxd_status_t mod_upnp_link_devices(const amxc_var_t* const data);
-static char* get_udn_from_parent_path(const char* parent_path);
 
-/* The return char needs to be freed, as get_udn_from_parent_path allocates memory for it */
-static char* get_gmap_name_from_udn(const char* udn) {
-    char* gmap_name = NULL;
+
+static char* get_gmap_key_from_upnp_path(const char* upnp_path) {
     amxb_bus_ctx_t* upnp_ctx = amxb_be_who_has(UPNP_DEVICE_PATH);
-    amxc_var_t params;
-    amxc_string_t path;
-
-    when_str_empty(udn, exit);
-
-    amxc_var_init(&params);
-    amxc_string_init(&path, 0);
-    amxc_string_setf(&path, "UPnPDescription.DeviceInstance.[UDN == '%s'].", udn);
-
-    amxb_get(upnp_ctx, amxc_string_get(&path, 0), 0, &params, gmap_get_timeout());
-
-    // amxb_get doesnt return the index, but returns the path with an index in the key
-    gmap_name = get_udn_from_parent_path(amxc_var_key(GETI_ARG(GETI_ARG(&params, 0), 0)));
-
-    amxc_var_clean(&params);
-    amxc_string_clean(&path);
-
-exit:
-    return gmap_name;
-}
-
-/* The return char needs to be freed */
-static char* get_udn_from_parent_path(const char* parent_path) {
-    char* udn = NULL;
-    amxc_string_t dev;
+    amxc_var_t ret;
     amxc_string_t alias;
+    char* gmap_key = NULL;
+    int32_t index = 0;
+    int32_t status = 0;
 
-    amxc_string_init(&dev, 36);
     amxc_string_init(&alias, 0);
-    when_str_empty(parent_path, exit);
+    amxc_var_init(&ret);
 
-    amxc_string_setf(&dev, "%s", parent_path);
-    amxc_string_replace(&dev, UPNP_DEVICE_PATH, "", 1);
-    amxc_string_replace(&dev, ".", "", 1);
+    when_null_trace(upnp_ctx, exit, ERROR, "Could not fetch bus context for %s", UPNP_DEVICE_PATH);
+    when_str_empty(upnp_path, exit);
 
-    if(amxc_string_is_numeric(&dev)) {
-        amxc_string_setf(&alias, "%s%s", UPNP_PREFIX, amxc_string_get(&dev, 0));
-        udn = amxc_string_take_buffer(&alias);
-    } else {
-        udn = get_gmap_name_from_udn(amxc_string_get(&dev, 0));
-    }
+    status = amxb_describe(upnp_ctx, upnp_path, AMXB_FLAG_INSTANCES, &ret, 5);
+    when_failed_trace(status, exit, ERROR, "Could not describe %s", upnp_path);
+
+    index = GET_INT32(amxc_var_get_first(&ret), "index");
+    amxc_string_setf(&alias, "%s%d", UPNP_PREFIX, index);
+    gmap_key = amxc_string_take_buffer(&alias);
 
 exit:
-    amxc_string_clean(&dev);
     amxc_string_clean(&alias);
-    return udn;
+    amxc_var_clean(&ret);
+
+    return gmap_key;
 }
 
 static amxs_status_t mod_upnp_sync_device_params(ctx_htable_device_entry_t* entry, const char* discovery_path) {
@@ -204,15 +180,18 @@ static amxd_status_t get_all_upnp_devices(amxc_var_t* devices) {
     amxc_string_t expr;
 
     amxc_string_init(&expr, 0);
+    when_null_trace(upnp_ctx, exit, ERROR, "Could not fetch bus context for %s", UPNP_DEVICE_PATH);
+
     amxc_string_appendf(&expr, "%s*.", UPNP_DEVICE_PATH);
-
     ret = amxb_get(upnp_ctx, amxc_string_get(&expr, 0), 0, devices, gmap_get_timeout());
+    when_failed_trace(ret, exit, ERROR, "Could not fetch %s*.", amxc_string_get(&expr, 0));
 
+exit:
     amxc_string_clean(&expr);
     return ret;
 }
 
-static amxd_status_t link_all_lower_devices(const char* udn) {
+static amxd_status_t link_all_lower_devices(const char* gmap_key) {
     int ret = 0;
     amxc_var_t devices;
 
@@ -222,28 +201,27 @@ static amxd_status_t link_all_lower_devices(const char* udn) {
     ret = get_all_upnp_devices(&devices);
     when_failed_trace(ret, exit, ERROR, "Could not fetch %s*.", UPNP_DEVICE_PATH);
 
-    amxc_htable_for_each(it, amxc_var_constcast(amxc_htable_t, GETI_ARG(&devices, 0))) {
-        amxc_var_t* var = amxc_htable_it_get_data(it, amxc_var_t, hit);
+    amxc_var_for_each(var, amxc_var_get_first(&devices)) {
         amxc_var_t* gmap_parent = NULL;
         amxc_var_t* gmap_child = NULL;
-        char* child_udn = get_gmap_name_from_udn(GET_CHAR(var, "UDN"));
-        char* child_parent = get_udn_from_parent_path(GET_CHAR(var, "ParentDevice"));
+        char* child_key = get_gmap_key_from_upnp_path(amxc_var_key(var));
+        char* child_parent = get_gmap_key_from_upnp_path(GET_CHAR(var, "ParentDevice"));
 
         if((child_parent == NULL) || (child_parent[0] == '\0')) {
-            free(child_udn);
+            free(child_key);
             free(child_parent);
             continue;
         }
 
         gmap_parent = gmap_device_get(child_parent, GMAP_NO_DETAILS | GMAP_NO_ACTIONS);
-        gmap_child = gmap_device_get(child_udn, GMAP_NO_DETAILS | GMAP_NO_ACTIONS);
+        gmap_child = gmap_device_get(child_key, GMAP_NO_DETAILS | GMAP_NO_ACTIONS);
 
-        if((strcmp(udn, child_parent) == 0) && gmap_parent && gmap_child) {
-            ret = gmap_devices_setLink(udn, child_udn, "upnp") == 1 ? amxd_status_ok : amxd_status_unknown_error;
+        if((strcmp(gmap_key, child_parent) == 0) && gmap_parent && gmap_child) {
+            ret = gmap_devices_setLink(gmap_key, child_key, "upnp") == 1 ? amxd_status_ok : amxd_status_unknown_error;
         }
 
         free(child_parent);
-        free(child_udn);
+        free(child_key);
         amxc_var_delete(&gmap_parent);
         amxc_var_delete(&gmap_child);
         when_failed(ret, exit);
@@ -283,12 +261,12 @@ exit:
 static amxd_status_t mod_upnp_link_devices(const amxc_var_t* const data) {
     int ret = 0;
     const char* parent_path = GETP_CHAR(data, "parameters.ParentDevice");
-    const char* udn = NULL;
-    amxc_string_t udn_string;
+    const char* dev = NULL;
+    amxc_string_t dev_key;
 
-    amxc_string_init(&udn_string, 0);
-    amxc_string_setf(&udn_string, "%s%d", UPNP_PREFIX, GET_INT32(data, "index"));
-    udn = amxc_string_get(&udn_string, 0);
+    amxc_string_init(&dev_key, 0);
+    amxc_string_setf(&dev_key, "%s%d", UPNP_PREFIX, GET_INT32(data, "index"));
+    dev = amxc_string_get(&dev_key, 0);
 
     // Check if the ParentDevice param is filled in. If not the device is a root device.
     // In that case the UDevice will be the gmap device that contains the same IP address.
@@ -308,7 +286,7 @@ static amxd_status_t mod_upnp_link_devices(const amxc_var_t* const data) {
             amxc_string_t expr;
 
             amxc_string_init(&name, 0);
-            amxc_string_setf(&name, "parent_%s", udn);
+            amxc_string_setf(&name, "parent_%s", dev);
 
             amxc_string_init(&expr, 0);
             amxc_string_setf(&expr, "%s && has_instance(\"%s\", \".Address == '%s' && .Status == 'reachable'\")", ip_family, ip_object, ip);
@@ -319,18 +297,18 @@ static amxd_status_t mod_upnp_link_devices(const amxc_var_t* const data) {
             amxc_string_clean(&name);
             amxc_string_clean(&expr);
         } else {
-            ret = gmap_devices_setLink(ip_dev, udn, "upnp") == 1 ? amxd_status_ok : amxd_status_unknown_error;
+            ret = gmap_devices_setLink(ip_dev, dev, "upnp") == 1 ? amxd_status_ok : amxd_status_unknown_error;
         }
 
         free(ip_dev);
         when_failed(ret, exit);
 
     } else {
-        char* parent = get_udn_from_parent_path(parent_path);
+        char* parent = get_gmap_key_from_upnp_path(parent_path);
         amxc_var_t* gmap_parent = gmap_device_get(parent, GMAP_NO_DETAILS | GMAP_NO_ACTIONS);
 
         if(gmap_parent) {
-            ret = gmap_devices_setLink(parent, udn, "upnp") == 1 ? amxd_status_ok : amxd_status_unknown_error;
+            ret = gmap_devices_setLink(parent, dev, "upnp") == 1 ? amxd_status_ok : amxd_status_unknown_error;
         }
 
         free(parent);
@@ -339,8 +317,8 @@ static amxd_status_t mod_upnp_link_devices(const amxc_var_t* const data) {
     }
 
 exit:
-    ret = link_all_lower_devices(udn);
-    amxc_string_clean(&udn_string);
+    ret = link_all_lower_devices(dev);
+    amxc_string_clean(&dev_key);
     return ret;
 }
 
@@ -367,7 +345,33 @@ exit:
     return ret;
 }
 
-static int add_already_present_services(const char* udn) {
+static void add_service_from_get(amxc_var_t* var, amxb_bus_ctx_t* upnp_ctx) {
+    amxc_var_t event_params;
+    amxc_var_t ret;
+    int32_t service_index = 0;
+    int32_t status = 0;
+
+    amxc_var_init(&ret);
+    amxc_var_init(&event_params);
+    amxc_var_set_type(&event_params, AMXC_VAR_ID_HTABLE);
+
+    status = amxb_describe(upnp_ctx, amxc_var_key(var), AMXB_FLAG_INSTANCES, &ret, 5);
+    when_failed_trace(status, exit, ERROR, "Could not describe %s", amxc_var_key(var));
+
+    service_index = GET_INT32(amxc_var_get_first(&ret), "index");
+
+    amxc_var_add_key(int32_t, &event_params, "index", service_index);
+    amxc_var_add_key(amxc_htable_t, &event_params, "parameters", amxc_var_constcast(amxc_htable_t, var));
+
+    upnp_add_service_instance(NULL, &event_params, NULL);
+
+exit:
+    amxc_var_clean(&ret);
+    amxc_var_clean(&event_params);
+    return;
+}
+
+static int add_already_present_services(int32_t index) {
     int ret = 1;
     amxc_string_t expr;
     amxc_var_t services;
@@ -376,39 +380,14 @@ static int add_already_present_services(const char* udn) {
     amxc_var_init(&services);
     amxc_string_init(&expr, 0);
 
-    amxc_string_appendf(&expr, "%s[ParentDevice == '%s%s.'].", UPNP_SERVICE_PATH, UPNP_DEVICE_PATH, udn);
+    when_null_trace(upnp_ctx, exit, ERROR, "Could not fetch bus context for %s", UPNP_DEVICE_PATH);
 
+    amxc_string_appendf(&expr, "%s[ParentDevice == '%s%d.'].", UPNP_SERVICE_PATH, UPNP_DEVICE_PATH, index);
     ret = amxb_get(upnp_ctx, amxc_string_get(&expr, 0), 0, &services, gmap_get_timeout());
     when_failed_trace(ret, exit, ERROR, "Could not fetch %s*.", UPNP_SERVICE_PATH);
 
-    amxc_htable_for_each(it, amxc_var_constcast(amxc_htable_t, GETI_ARG(&services, 0))) {
-        int32_t index = 0;
-        amxc_var_t event_params;
-        amxc_var_t list;
-        amxc_var_t* service = NULL;
-        amxc_string_t path;
-
-        amxc_var_init(&event_params);
-        amxc_var_init(&list);
-        amxc_string_init(&path, 0);
-
-        amxc_var_set_type(&event_params, AMXC_VAR_ID_HTABLE);
-        amxc_var_set_type(&list, AMXC_VAR_ID_LIST);
-        amxc_string_set(&path, amxc_htable_it_get_key(it));
-
-        amxc_string_replace(&path, UPNP_SERVICE_PATH, "", 1);
-        amxc_string_replace(&path, ".", "", 1);
-
-        index = atoi(amxc_string_get(&path, 0));
-        service = amxc_htable_it_get_data(it, amxc_var_t, hit);
-
-        amxc_var_add_key(int32_t, &event_params, "index", index);
-        amxc_var_add_key(amxc_htable_t, &event_params, "parameters", amxc_var_constcast(amxc_htable_t, service));
-        upnp_add_service_instance(NULL, &event_params, NULL);
-
-        amxc_var_clean(&event_params);
-        amxc_var_clean(&list);
-        amxc_string_clean(&path);
+    amxc_var_for_each(var, amxc_var_get_first(&services)) {
+        add_service_from_get(var, upnp_ctx);
     }
 
 exit:
@@ -424,24 +403,24 @@ void upnp_add_device_instance(UNUSED const char* const sig_name,
 
     ctx_htable_device_entry_t* entry = NULL;
     amxc_htable_t* entry_table = mod_upnp_get_entry_table();
-    amxc_string_t udn_string;
+    amxc_string_t gmap_key_string;
     amxc_var_t* gmap_dev = NULL;
-    const char* udn = NULL;
+    const char* gmap_key = NULL;
 
-    amxc_string_init(&udn_string, 0);
-    amxc_string_setf(&udn_string, "%s%d", UPNP_PREFIX, GET_INT32(data, "index"));
+    amxc_string_init(&gmap_key_string, 0);
+    amxc_string_setf(&gmap_key_string, "%s%d", UPNP_PREFIX, GET_INT32(data, "index"));
 
-    udn = amxc_string_get(&udn_string, 0);
-    when_str_empty(udn, exit);
+    gmap_key = amxc_string_get(&gmap_key_string, 0);
+    when_str_empty(gmap_key, exit);
 
     entry = calloc(1, sizeof(ctx_htable_device_entry_t));
     amxc_htable_it_init(&entry->it);
     amxc_llist_init(&entry->ctx_services_llist);
 
-    entry->device_name = strdup(udn);
+    entry->device_name = strdup(gmap_key);
     entry->index = GET_INT32(data, "index");
 
-    gmap_dev = gmap_device_get(udn, GMAP_NO_DETAILS | GMAP_NO_ACTIONS);
+    gmap_dev = gmap_device_get(gmap_key, GMAP_NO_DETAILS | GMAP_NO_ACTIONS);
 
     if(!gmap_dev) {
         const char* upnp_name = GETP_CHAR(data, "parameters.ModelName");
@@ -450,25 +429,25 @@ void upnp_add_device_instance(UNUSED const char* const sig_name,
             upnp_name = GETP_CHAR(data, "parameters.FriendlyName");
         }
 
-        if(!gmap_devices_createDevice(udn, ME, "upnp logical", false, upnp_name)) {
+        if(!gmap_devices_createDevice(gmap_key, ME, "upnp logical", false, upnp_name)) {
             amxc_htable_it_clean(&entry->it, mod_upnp_clean_device_entry);
             goto exit;
         }
     }
 
-    amxc_htable_insert(entry_table, udn, &entry->it);
+    amxc_htable_insert(entry_table, gmap_key, &entry->it);
 
     // Sync the gmap device with the parameters from the UPNP datamodel
-    when_failed_trace(mod_upnp_sync_device_params(entry, GETP_CHAR(data, "parameters.DiscoveryDevice")), exit, ERROR, "Could not sync the %s device object", udn);
+    when_failed_trace(mod_upnp_sync_device_params(entry, GETP_CHAR(data, "parameters.DiscoveryDevice")), exit, ERROR, "Could not sync the %s device object", gmap_key);
 
     // link device with upper device
     mod_upnp_link_devices(data);
 
     // add services that match with the device but already exist
-    add_already_present_services(GETP_CHAR(data, "parameters.UDN"));
+    add_already_present_services(entry->index);
 
 exit:
-    amxc_string_clean(&udn_string);
+    amxc_string_clean(&gmap_key_string);
     amxc_var_delete(&gmap_dev);
     return;
 }
@@ -476,7 +455,7 @@ exit:
 void upnp_add_service_instance(UNUSED const char* const sig_name,
                                const amxc_var_t* const data,
                                UNUSED void* const priv) {
-    char* dev = get_udn_from_parent_path(GETP_CHAR(data, "parameters.ParentDevice"));
+    char* dev = get_gmap_key_from_upnp_path(GETP_CHAR(data, "parameters.ParentDevice"));
     sync_ctx_service_llist_entry_t* sync_entry = NULL;
     amxc_htable_t* entry_table = mod_upnp_get_entry_table();
 
@@ -545,7 +524,7 @@ void upnp_remove_serviceinstance(UNUSED const char* const sig_name,
                                  UNUSED void* const priv) {
     int32_t upnp_index = GET_INT32(data, "index");
     int32_t gmap_index = 0;
-    char* dev = get_udn_from_parent_path(GETP_CHAR(data, "parameters.ParentDevice"));
+    char* dev = get_gmap_key_from_upnp_path(GETP_CHAR(data, "parameters.ParentDevice"));
     amxc_htable_t* entry_table = mod_upnp_get_entry_table();
     amxc_htable_it_t* it = NULL;
     ctx_htable_device_entry_t* entry = NULL;
