@@ -3,8 +3,8 @@ object Devices {
     
     bool destroyDevice(%mandatory string key);
 
-    bool setLink(%mandatory string upper_device, %mandatory string lower_device, string type);
-    bool unlink(%mandatory string upper_device, %mandatory string lower_device);
+    bool linkAdd(%mandatory string upper_device, %mandatory string lower_device, string type);
+    bool linkRemove(%mandatory string upper_device, %mandatory string lower_device);
 
     list find(variant expression, string "flags");
 

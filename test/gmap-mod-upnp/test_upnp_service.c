@@ -75,7 +75,7 @@ amxd_status_t _destroyDevice(AMXB_UNUSED amxd_object_t* object,
     return status == 0 ? amxd_status_ok : amxd_status_unknown_error;
 }
 
-amxd_status_t _setLink(AMXB_UNUSED amxd_object_t* object,
+amxd_status_t _linkAdd(AMXB_UNUSED amxd_object_t* object,
                        AMXB_UNUSED amxd_function_t* func,
                        amxc_var_t* args,
                        AMXB_UNUSED amxc_var_t* ret) {
@@ -123,10 +123,10 @@ amxd_status_t _setLink(AMXB_UNUSED amxd_object_t* object,
     return amxd_status_ok;
 }
 
-amxd_status_t _unlink(AMXB_UNUSED amxd_object_t* object,
-                      AMXB_UNUSED amxd_function_t* func,
-                      amxc_var_t* args,
-                      AMXB_UNUSED amxc_var_t* ret) {
+amxd_status_t _linkRemove(AMXB_UNUSED amxd_object_t* object,
+                          AMXB_UNUSED amxd_function_t* func,
+                          amxc_var_t* args,
+                          AMXB_UNUSED amxc_var_t* ret) {
     const char* uname = GET_CHAR(args, "upper_device");
     const char* lname = GET_CHAR(args, "lower_device");
     amxd_dm_t* dm = test_get_dm();
@@ -310,8 +310,8 @@ int test_mod_upnp_setup(AMXB_UNUSED void** state) {
     assert_int_equal(amxo_resolver_ftab_add(test_get_parser(), "get", AMXO_FUNC(_get)), 0);
     assert_int_equal(amxo_resolver_ftab_add(test_get_parser(), "createDevice", AMXO_FUNC(_createDevice)), 0);
     assert_int_equal(amxo_resolver_ftab_add(test_get_parser(), "destroyDevice", AMXO_FUNC(_destroyDevice)), 0);
-    assert_int_equal(amxo_resolver_ftab_add(test_get_parser(), "setLink", AMXO_FUNC(_setLink)), 0);
-    assert_int_equal(amxo_resolver_ftab_add(test_get_parser(), "unlink", AMXO_FUNC(_unlink)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(test_get_parser(), "linkAdd", AMXO_FUNC(_linkAdd)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(test_get_parser(), "linkRemove", AMXO_FUNC(_linkRemove)), 0);
     assert_int_equal(amxo_resolver_ftab_add(test_get_parser(), "topology", AMXO_FUNC(_topology)), 0);
     assert_int_equal(amxo_resolver_ftab_add(test_get_parser(), "find", AMXO_FUNC(_find)), 0);
 

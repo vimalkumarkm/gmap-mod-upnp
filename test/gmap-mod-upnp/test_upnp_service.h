@@ -36,14 +36,14 @@ amxd_status_t _destroyDevice(amxd_object_t* object,
                              amxd_function_t* func,
                              amxc_var_t* args,
                              amxc_var_t* ret);
-amxd_status_t _setLink(amxd_object_t* object,
+amxd_status_t _linkAdd(amxd_object_t* object,
                        amxd_function_t* func,
                        amxc_var_t* args,
                        amxc_var_t* ret);
-amxd_status_t _unlink(amxd_object_t* object,
-                      amxd_function_t* func,
-                      amxc_var_t* args,
-                      amxc_var_t* ret);
+amxd_status_t _linkRemove(amxd_object_t* object,
+                          amxd_function_t* func,
+                          amxc_var_t* args,
+                          amxc_var_t* ret);
 amxd_status_t _topology(amxd_object_t* object,
                         amxd_function_t* func,
                         amxc_var_t* args,

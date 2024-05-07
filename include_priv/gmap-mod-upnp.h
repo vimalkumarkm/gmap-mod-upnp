@@ -32,6 +32,9 @@ extern "C"
 #include <gmap/gmap_devices_flags.h>
 #include <gmap/gmap_device.h>
 
+#define ME "gmap_upnp"
+#define PRIO 1
+
 typedef struct _ctx_htable_entry {
     amxc_htable_it_t it;
     amxs_sync_ctx_t* ctx_device;

@@ -20,7 +20,6 @@
 
 #include "gmap-mod-upnp.h"
 
-#define ME "gmap-mod-upnp"
 #define UPNP_DEVICE_PATH "UPnPDescription.DeviceInstance."
 #define UPNP_SERVICE_PATH "UPnPDescription.ServiceInstance."
 #define UPNP_PREFIX "UPnP-"

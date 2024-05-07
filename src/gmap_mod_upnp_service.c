@@ -30,10 +30,10 @@
 #include "../test/common/dummy.h"
 #include <amxo/amxo_mibs.h>
 
-#define ME "upnpDev"
 #define UPNP_DEVICE_PATH "UPnPDescription.DeviceInstance."
 #define UPNP_SERVICE_PATH "UPnPDescription.ServiceInstance."
 #define UPNP_PREFIX "UPnP-"
+#define LINK_ZONE "gmap_upnp_service"
 
 static amxd_status_t mod_upnp_link_devices(const amxc_var_t* const data);
 
@@ -217,7 +217,7 @@ static amxd_status_t link_all_lower_devices(const char* gmap_key) {
         gmap_child = gmap_device_get(child_key, GMAP_NO_DETAILS | GMAP_NO_ACTIONS);
 
         if((strcmp(gmap_key, child_parent) == 0) && gmap_parent && gmap_child) {
-            ret = gmap_devices_setLink(gmap_key, child_key, "upnp") == 1 ? amxd_status_ok : amxd_status_unknown_error;
+            ret = gmap_devices_linkAdd(gmap_key, child_key, "upnp", LINK_ZONE, PRIO) == 1 ? amxd_status_ok : amxd_status_unknown_error;
         }
 
         free(child_parent);
@@ -297,7 +297,7 @@ static amxd_status_t mod_upnp_link_devices(const amxc_var_t* const data) {
             amxc_string_clean(&name);
             amxc_string_clean(&expr);
         } else {
-            ret = gmap_devices_setLink(ip_dev, dev, "upnp") == 1 ? amxd_status_ok : amxd_status_unknown_error;
+            ret = gmap_devices_linkAdd(ip_dev, dev, "upnp", LINK_ZONE, PRIO) == 1 ? amxd_status_ok : amxd_status_unknown_error;
         }
 
         free(ip_dev);
@@ -308,7 +308,7 @@ static amxd_status_t mod_upnp_link_devices(const amxc_var_t* const data) {
         amxc_var_t* gmap_parent = gmap_device_get(parent, GMAP_NO_DETAILS | GMAP_NO_ACTIONS);
 
         if(gmap_parent) {
-            ret = gmap_devices_setLink(parent, dev, "upnp") == 1 ? amxd_status_ok : amxd_status_unknown_error;
+            ret = gmap_devices_linkAdd(parent, dev, "upnp", LINK_ZONE, PRIO) == 1 ? amxd_status_ok : amxd_status_unknown_error;
         }
 
         free(parent);
@@ -495,11 +495,11 @@ void upnp_remove_deviceinstance(UNUSED const char* const sig_name,
 
     // unlink the linked devices
     amxc_var_for_each(var, udevs) {
-        gmap_devices_unlink(GET_CHAR(var, "Alias"), amxc_string_get(&name, 0));
+        gmap_devices_linkRemove(GET_CHAR(var, "Alias"), amxc_string_get(&name, 0), LINK_ZONE);
     }
 
     amxc_var_for_each(var, ldevs) {
-        gmap_devices_unlink(amxc_string_get(&name, 0), GET_CHAR(var, "Alias"));
+        gmap_devices_linkRemove(amxc_string_get(&name, 0), GET_CHAR(var, "Alias"), LINK_ZONE);
     }
 
     // remove the device
