@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.3.0 - 2024-05-07(11:12:38 +0000)
+
+### Other
+
+- [gmap][mod-homeplug][mod-upnp] Adapt modules to new link API
+
 ## Release v0.2.2 - 2024-04-11(13:23:21 +0000)
 
 ### Other
