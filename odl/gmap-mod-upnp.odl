@@ -34,6 +34,7 @@
 import "${name}.so" as "${name}";
 #include "mod_sahtrace.odl";
 
+requires "UPnPDiscovery.Device.";
 requires "UPnPDescription.";
 requires "Devices.Device.";
 

@@ -61,6 +61,14 @@ mib upnpDev {
 	string ModelURL;
 
 	/**
+	 * The value of the UPnP friendlyName element in the Device Description Document for this 
+	 * UPnP device, or an empty string if this value is not provided by the device.
+	 *
+	 * @version 1.0
+	 */
+	string FriendlyName;
+
+	/**
 	* The serial number of this UPnP device
 	*
     * @version 1.0

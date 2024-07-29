@@ -32,6 +32,8 @@
 
 #define UPNP_DEVICE_PATH "UPnPDescription.DeviceInstance."
 #define UPNP_SERVICE_PATH "UPnPDescription.ServiceInstance."
+#define UPNP_DISCOVERY_DEVICE "Device.UPnP.Discovery."
+#define UPNP_DISCOVERY "UPnPDiscovery."
 #define UPNP_PREFIX "UPnP-"
 #define LINK_ZONE "gmap_upnp_service"
 
@@ -66,13 +68,16 @@ exit:
     return gmap_key;
 }
 
-static amxs_status_t mod_upnp_sync_device_params(ctx_htable_device_entry_t* entry, const char* discovery_path) {
+static amxs_status_t mod_upnp_sync_device_params(ctx_htable_device_entry_t* entry, const char* discovery_device) {
+    const char* path = NULL;
     amxs_status_t ret = amxs_status_ok;
     amxc_string_t upnp_device_path;
     amxc_string_t gmap_device_path;
+    amxc_string_t upnp_discovery_path;
 
     amxc_string_init(&upnp_device_path, 0);
     amxc_string_init(&gmap_device_path, 0);
+    amxc_string_init(&upnp_discovery_path, 0);
 
     amxc_string_appendf(&upnp_device_path, "%s%d.", UPNP_DEVICE_PATH, entry->index);
     amxc_string_appendf(&gmap_device_path, "Devices.Device.%s.", entry->device_name);
@@ -108,6 +113,10 @@ static amxs_status_t mod_upnp_sync_device_params(ctx_htable_device_entry_t* entr
                                             "ModelURL",
                                             AMXS_SYNC_DEFAULT);
     ret |= amxs_sync_ctx_add_new_copy_param(entry->ctx_device,
+                                            "FriendlyName",
+                                            "FriendlyName",
+                                            AMXS_SYNC_DEFAULT);
+    ret |= amxs_sync_ctx_add_new_copy_param(entry->ctx_device,
                                             "SerialNumber",
                                             "SerialNumber",
                                             AMXS_SYNC_DEFAULT);
@@ -126,8 +135,12 @@ static amxs_status_t mod_upnp_sync_device_params(ctx_htable_device_entry_t* entr
 
     ret |= amxs_sync_ctx_start_sync(entry->ctx_device);
 
-    if((discovery_path != NULL) && (discovery_path[0] != '\0')) {
-        ret |= amxs_sync_ctx_new(&entry->ctx_discovery, discovery_path, amxc_string_get(&gmap_device_path, 0), AMXS_SYNC_ONLY_A_TO_B);
+    amxc_string_set(&upnp_discovery_path, discovery_device);
+    amxc_string_replace(&upnp_discovery_path, UPNP_DISCOVERY_DEVICE, UPNP_DISCOVERY, 1);
+    path = amxc_string_get(&upnp_discovery_path, 0);
+
+    if(!amxc_string_is_empty(&upnp_discovery_path)) {
+        ret |= amxs_sync_ctx_new(&entry->ctx_discovery, path, amxc_string_get(&gmap_device_path, 0), AMXS_SYNC_ONLY_A_TO_B);
         ret |= amxs_sync_ctx_add_new_copy_param(entry->ctx_discovery,
                                                 "Server",
                                                 "Server",
@@ -137,6 +150,7 @@ static amxs_status_t mod_upnp_sync_device_params(ctx_htable_device_entry_t* entr
 
     amxc_string_clean(&gmap_device_path);
     amxc_string_clean(&upnp_device_path);
+    amxc_string_clean(&upnp_discovery_path);
     return ret;
 }
 
