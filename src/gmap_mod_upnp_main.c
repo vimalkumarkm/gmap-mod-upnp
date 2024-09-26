@@ -194,9 +194,13 @@ void mod_upnp_clean_sync_entry(amxc_llist_it_t* it) {
 
 void mod_upnp_clean_query_entry(UNUSED const char* key, amxc_htable_it_t* it) {
     query_htable_entry_t* entry = amxc_container_of(it, query_htable_entry_t, it);
+    amxc_var_t* data = (amxc_var_t*) entry->query->data;
+
+    if(data) {
+        amxc_var_delete(&data);
+    }
 
     gmap_query_close(entry->query);
-
     free(entry);
 }
 

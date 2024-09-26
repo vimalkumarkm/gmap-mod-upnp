@@ -273,8 +273,6 @@ amxd_status_t _find(amxd_object_t* object,
 }
 
 gmap_query_t* __wrap_gmap_query_open_ext(const char* expression, UNUSED const char* name, UNUSED gmap_query_cb_t fn, UNUSED void* user_data) {
-    amxc_htable_t* ht = user_data;
-    amxc_htable_delete(&ht, variant_htable_it_free);
     check_expected(expression);
 
     return NULL;
