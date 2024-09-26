@@ -1,3 +1,9 @@
+gmap-mod-upnp (0.3.2) unstable; urgency=medium
+
+  * [gmap][mod-upnp] upnp module crashes sometimes together with upnpdiscovery
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 26 Sep 2024 14:33:34 +0000
+
 gmap-mod-upnp (0.3.1) unstable; urgency=medium
 
   * [gmap][mod-upnp] Add FriendlyName
