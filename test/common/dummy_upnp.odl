@@ -248,7 +248,7 @@
         instance add(UDN = "ThisMustBeExactly36CharactersLong001") {
             parameter Manufacturer = "manu1";
             parameter DeviceType = "devType1";
-            parameter DiscoveryDevice = "UPnPDiscovery.Device.1.";
+            parameter DiscoveryDevice = "Device.UPnP.Discovery.Device.1.";
             parameter ManufacturerURL = "manurl1";
             parameter ModelDescription = "modelDes1";
             parameter ModelNumber = "mNr1";

@@ -39,6 +39,7 @@ typedef struct _ctx_htable_entry {
     amxc_htable_it_t it;
     amxs_sync_ctx_t* ctx_device;
     amxs_sync_ctx_t* ctx_discovery;
+    amxb_subscription_t* discover_device_subscription;
     amxc_llist_t ctx_services_llist;
     char* device_name;
     int32_t index;

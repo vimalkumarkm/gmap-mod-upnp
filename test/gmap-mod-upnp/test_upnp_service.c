@@ -24,6 +24,8 @@
 
 #include <amxc/amxc.h>
 #include <amxc/amxc_variant.h>
+#include <amxd/amxd_transaction.h>
+#include <amxd/amxd_object_event.h>
 #include <amxp/amxp.h>
 #include <amxd/amxd_dm.h>
 #include <amxd/amxd_object.h>
@@ -388,6 +390,25 @@ void test_mod_upnp_adds_existing_devices(UNUSED void** state) {
     amxc_var_clean(&param);
 }
 
+void test_server_parameter_set_at_beginning(UNUSED void** state) {
+    /*
+     * The first Device is added with a DiscoveryDevice filled in.
+     * This means that the Server value should also already be filled in.
+     */
+    amxd_dm_t* dm = test_get_dm();
+    amxd_object_t* gmap_obj = NULL;
+    const char* name = "UPnP-1";
+    char* server_value = NULL;
+
+    gmap_obj = amxd_dm_findf(dm, "Devices.Device.%s.", name);
+    assert_non_null(gmap_obj);
+
+    server_value = amxd_object_get_value(cstring_t, gmap_obj, "Server", NULL);
+    assert_string_equal(server_value, "testServer");
+
+    free(server_value);
+}
+
 void test_mod_upnp_add_second_service_instance(UNUSED void** state) {
     /*
         Add a second service instance with the same parent device.
@@ -646,6 +667,100 @@ void test_add_service_before_device_instance(UNUSED void** state) {
     free(service_id);
     amxc_var_clean(&values);
     amxc_var_clean(&ret);
+}
+
+void test_server_parameter_set_later(UNUSED void** state) {
+    /*
+     * Checks that when the 'DiscoverDevice' parameter is filled in later,
+     * That the 'Server' parameter is updated.
+     */
+    const char* name = "UPnP-2";
+    char* server_value = NULL;
+    amxd_object_t* upnp_obj = NULL;
+    amxd_object_t* device_obj = NULL;
+    amxd_trans_t transaction;
+    amxd_dm_t* dm = test_get_dm();
+    amxc_var_t disc_dev;
+
+    amxd_trans_init(&transaction);
+    amxc_var_init(&disc_dev);
+
+    upnp_obj = amxd_dm_findf(dm, "UPnPDescription.DeviceInstance.2.");
+    device_obj = amxd_dm_findf(dm, "Devices.Device.%s.", name);
+
+    server_value = amxd_object_get_value(cstring_t, device_obj, "Server", NULL);
+    assert_string_equal(server_value, "");
+    free(server_value);
+
+    amxc_var_set(cstring_t, &disc_dev, "Device.UPnP.Discovery.Device.1.");
+    amxd_trans_select_object(&transaction, upnp_obj);
+    amxd_trans_set_param(&transaction, "DiscoveryDevice", &disc_dev);
+    assert_int_equal(amxd_trans_apply(&transaction, dm), 0);
+    handle_events();
+
+    server_value = amxd_object_get_value(cstring_t, device_obj, "Server", NULL);
+    assert_string_equal(server_value, "testServer");
+
+    free(server_value);
+    amxd_trans_clean(&transaction);
+    amxc_var_clean(&disc_dev);
+}
+
+void test_server_parameter_set_in_between(UNUSED void** state) {
+    /*
+     * Situation in which the event for the 'DiscoveryDevice' is sent,
+     * very shortly after the creation of the device.
+     * The 'Server' value should be filled in correclty
+     */
+    const char* udn = "ThisMustBeExactly36CharactersLong007";
+    const char* name = "UPnP-7";
+    char* retval = NULL;
+    amxd_dm_t* dm = test_get_dm();
+    amxd_trans_t transaction;
+    amxc_var_t values;
+    amxc_var_t disc_dev;
+    amxd_object_t* instance = NULL;
+    amxd_object_t* device_instance = NULL;
+    amxd_object_t* gmap_device = NULL;
+
+    amxd_trans_init(&transaction);
+    amxc_var_init(&values);
+    amxc_var_init(&disc_dev);
+
+    assert_null(amxd_dm_findf(dm, "Devices.Device.%s.", name));
+    device_instance = amxd_dm_findf(dm, "UPnPDescription.DeviceInstance.");
+
+    // Add a new instance without handling events
+    amxc_var_set_type(&values, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &values, "UDN", udn);
+    amxc_var_add_key(cstring_t, &values, "ParentDevice", "");
+    amxc_var_add_key(cstring_t, &values, "IPAddress", "192.168.1.10");
+
+    amxd_object_add_instance(&instance, device_instance, NULL, 7, &values);
+    amxd_object_emit_add_inst(instance);
+
+    // Update 'DiscoveryDevice' parameter without handling events
+    amxc_var_set(cstring_t, &disc_dev, "Device.UPnP.Discovery.Device.1.");
+    amxd_trans_select_object(&transaction, instance);
+    amxd_trans_set_param(&transaction, "DiscoveryDevice", &disc_dev);
+
+    assert_int_equal(amxd_trans_apply(&transaction, dm), 0);
+
+    // Handle both events shortly after each other
+    handle_events();
+
+    // Check that the device is added to gmap
+    gmap_device = amxd_dm_findf(dm, "Devices.Device.%s.", name);
+    assert_non_null(gmap_device);
+
+    // Check that the server value is filled in
+    retval = amxd_object_get_value(cstring_t, gmap_device, "Server", NULL);
+    assert_string_equal(retval, "testServer");
+
+    free(retval);
+    amxd_trans_clean(&transaction);
+    amxc_var_clean(&values);
+    amxc_var_clean(&disc_dev);
 }
 
 void test_mod_upnp_remove_service_instance(UNUSED void** state) {

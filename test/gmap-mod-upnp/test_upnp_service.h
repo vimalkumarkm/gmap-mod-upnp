@@ -61,12 +61,15 @@ int test_mod_upnp_setup(void** state);
 int test_mod_upnp_teardown(void** state);
 
 void test_mod_upnp_adds_existing_devices(void** state);
+void test_server_parameter_set_at_beginning(void** state);
 void test_mod_upnp_add_second_service_instance(void** state);
 void test_mod_upnp_add_device_with_non_existing_parent(void** state);
 void test_mod_upnp_add_device_parent_later(void** state);
 void test_mod_upnp_add_ip_device_later(void** state);
 void test_mod_upnp_add_lower_linked_device(void** state);
 void test_add_service_before_device_instance(void** state);
+void test_server_parameter_set_later(void** state);
+void test_server_parameter_set_in_between(void** state);
 void test_mod_upnp_remove_service_instance(void** state);
 void test_mod_upnp_remove_device_instance(void** state);
 void test_mod_upnp_clean_up_service_twice(void** state);

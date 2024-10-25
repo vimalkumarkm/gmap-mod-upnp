@@ -176,6 +176,7 @@ void mod_upnp_clean_device_entry(UNUSED const char* key, amxc_htable_it_t* it) {
     amxs_sync_ctx_stop_sync(entry->ctx_discovery);
     amxs_sync_ctx_delete(&entry->ctx_device);
     amxs_sync_ctx_delete(&entry->ctx_discovery);
+    amxb_subscription_delete(&entry->discover_device_subscription);
     free(entry->device_name);
 
     free(entry);
