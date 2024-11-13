@@ -32,7 +32,7 @@ typedef struct _mod_upnp {
     amxb_subscription_t* upnp_device_subscription_del;
     amxb_subscription_t* upnp_service_subscription_del;
     amxc_htable_t entry_table;
-    amxc_htable_t query_table;
+    amxc_llist_t query_list;
 } mod_upnp_t;
 
 static mod_upnp_t mod_upnp;
@@ -95,7 +95,7 @@ static int mod_upnp_init(amxd_dm_t* dm, amxo_parser_t* parser) {
 
     amxc_string_init(&expr, 0);
     amxc_htable_init(&mod_upnp.entry_table, 100);
-    amxc_htable_init(&mod_upnp.query_table, 100);
+    amxc_llist_init(&mod_upnp.query_list);
 
     upnp_ctx = amxb_be_who_has(UPNP_DEVICE_PATH);
     when_null_trace(upnp_ctx, exit, ERROR, "Could not find %s", UPNP_DEVICE_PATH);
@@ -165,7 +165,7 @@ static void mod_upnp_clean(void) {
     amxb_subscription_delete(&mod_upnp.upnp_device_subscription_del);
 
     amxc_htable_clean(&mod_upnp.entry_table, mod_upnp_clean_device_entry);
-    amxc_htable_clean(&mod_upnp.query_table, mod_upnp_clean_query_entry);
+    amxc_llist_clean(&mod_upnp.query_list, mod_upnp_clean_query_entry);
 }
 
 void mod_upnp_clean_device_entry(UNUSED const char* key, amxc_htable_it_t* it) {
@@ -193,8 +193,8 @@ void mod_upnp_clean_sync_entry(amxc_llist_it_t* it) {
     free(entry);
 }
 
-void mod_upnp_clean_query_entry(UNUSED const char* key, amxc_htable_it_t* it) {
-    query_htable_entry_t* entry = amxc_container_of(it, query_htable_entry_t, it);
+void mod_upnp_clean_query_entry(amxc_llist_it_t* it) {
+    query_llist_entry_t* entry = amxc_llist_it_get_data(it, query_llist_entry_t, it);
     amxc_var_t* data = (amxc_var_t*) entry->query->data;
 
     if(data) {
@@ -209,8 +209,8 @@ amxc_htable_t* mod_upnp_get_entry_table(void) {
     return &mod_upnp.entry_table;
 }
 
-amxc_htable_t* mod_upnp_get_query_table(void) {
-    return &mod_upnp.query_table;
+amxc_llist_t* mod_upnp_get_query_list(void) {
+    return &mod_upnp.query_list;
 }
 
 int _gmap_upnp_main(int reason,

@@ -8,6 +8,6 @@ include ../test_targets.mk
 
 WRAP_FUNC=-Wl,--wrap=
 
-MOCK_WRAP = gmap_query_open_ext
+MOCK_WRAP = gmap_query_open_ext_2
 
 LDFLAGS += -g $(addprefix $(WRAP_FUNC),$(MOCK_WRAP))

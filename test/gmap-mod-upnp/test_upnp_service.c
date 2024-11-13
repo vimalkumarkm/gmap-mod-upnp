@@ -274,10 +274,17 @@ amxd_status_t _find(amxd_object_t* object,
     return amxd_status_ok;
 }
 
-gmap_query_t* __wrap_gmap_query_open_ext(const char* expression, UNUSED const char* name, UNUSED gmap_query_cb_t fn, UNUSED void* user_data) {
+bool __wrap_gmap_query_open_ext_2(gmap_query_t** query,
+                                  const char* expression,
+                                  UNUSED const char* name,
+                                  UNUSED gmap_query_flags_t flags,
+                                  UNUSED gmap_query_cb_t fn,
+                                  UNUSED void* user_data) {
+    assert_non_null(query);
     check_expected(expression);
 
-    return NULL;
+    *query = NULL;
+    return false;
 }
 
 static void load_mib_module() {
@@ -557,7 +564,7 @@ void test_mod_upnp_add_ip_device_later(UNUSED void** state) {
     amxc_var_add_key(cstring_t, &values, "ParentDevice", "");
     amxc_var_add_key(cstring_t, &values, "IPAddress", "192.168.1.30");
 
-    expect_string(__wrap_gmap_query_open_ext, expression, "ipv4 && has_instance(\"IPv4Address\", \".Address == '192.168.1.30' && .Status == 'reachable'\")");
+    expect_string(__wrap_gmap_query_open_ext_2, expression, "ipv4 && has_instance(\"IPv4Address\", \".Address == '192.168.1.30' && .Status == 'reachable'\")");
 
     assert_int_equal(amxb_add(bus_ctx, "UPnPDescription.DeviceInstance.", 0, NULL, &values, NULL, 5), 0);
     handle_events();

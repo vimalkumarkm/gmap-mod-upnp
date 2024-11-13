@@ -52,10 +52,12 @@ amxd_status_t _find(amxd_object_t* object,
                     amxd_function_t* func,
                     amxc_var_t* args,
                     amxc_var_t* ret);
-gmap_query_t* __wrap_gmap_query_open_ext(const char* expression,
-                                         const char* name,
-                                         gmap_query_cb_t fn,
-                                         void* user_data);
+bool __wrap_gmap_query_open_ext_2(gmap_query_t** query,
+                                  const char* expression,
+                                  const char* name,
+                                  gmap_query_flags_t flags,
+                                  gmap_query_cb_t fn,
+                                  void* user_data);
 
 int test_mod_upnp_setup(void** state);
 int test_mod_upnp_teardown(void** state);

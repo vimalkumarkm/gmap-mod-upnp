@@ -53,10 +53,10 @@ typedef struct _sync_ctx_htable_entry {
     int32_t upnp_index;
 } sync_ctx_service_llist_entry_t;
 
-typedef struct _query_htable_entry {
-    amxc_htable_it_t it;
+typedef struct _query_llist_entry {
+    amxc_llist_it_t it;
     gmap_query_t* query;
-} query_htable_entry_t;
+} query_llist_entry_t;
 
 int _gmap_upnp_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser);
 
@@ -64,11 +64,11 @@ void PRIVATE mod_upnp_clean_device_entry(const char* key, amxc_htable_it_t* it);
 
 void PRIVATE mod_upnp_clean_sync_entry(amxc_llist_it_t* it);
 
-void PRIVATE mod_upnp_clean_query_entry(const char* key, amxc_htable_it_t* it);
+void PRIVATE mod_upnp_clean_query_entry(amxc_llist_it_t* it);
 
 amxc_htable_t* PRIVATE mod_upnp_get_entry_table(void);
 
-amxc_htable_t* PRIVATE mod_upnp_get_query_table(void);
+amxc_llist_t* PRIVATE mod_upnp_get_query_list(void);
 
 void PRIVATE upnp_add_device_instance(const char* const sig_name,
                                       const amxc_var_t* const data,

@@ -337,20 +337,32 @@ exit:
 
 /** @implements gmap_query_cb_t */
 static void upnp_cb(gmap_query_t* query, UNUSED const char* dev_key, UNUSED amxc_var_t* dev_fields, UNUSED gmap_query_action_t action) {
-    const char* name = gmap_query_name(query);
-    amxc_htable_t* query_table = mod_upnp_get_query_table();
-    amxc_htable_it_t* hit = NULL;
     amxc_var_t* data = NULL;
+    query_llist_entry_t* entry = NULL;
 
     when_null_trace(query, exit, ERROR, "No query found");
-    when_str_empty_trace(name, exit, ERROR, "No query name found");
 
     data = (amxc_var_t*) query->data;
     mod_upnp_link_devices(data);
 
-    hit = amxc_htable_get(query_table, name);
-    when_null_trace(hit, exit, ERROR, "No query_table entry found for '%s'", name);
-    amxc_htable_it_clean(hit, mod_upnp_clean_query_entry);
+    amxc_llist_for_each(it, mod_upnp_get_query_list()) {
+        query_llist_entry_t* it_entry = amxc_llist_it_get_data(it, query_llist_entry_t, it);
+        if(it_entry->query == query) {
+            entry = it_entry;
+            break;
+        }
+    }
+
+    if(entry == NULL) {
+        /* The query was not yet stored in the entry list. This callback is therefore
+         * called directly from gmap_query_open_ext_2 and needs to clean up itself directly. */
+        amxc_var_delete(&data);
+        gmap_query_close(query);
+    } else {
+        /* The callback is executed at a later time. Cleaning up its entry from
+         * the query list suffices */
+        amxc_llist_it_clean(&(entry->it), mod_upnp_clean_query_entry);
+    }
 
 exit:
     return;
@@ -377,8 +389,8 @@ static amxd_status_t mod_upnp_link_devices(const amxc_var_t* const data) {
            ((ip != NULL) || (ip[0] != '\0'))) {
             const char* ip_family = gmap_ip_family_id2string(gmap_ip_family(ip));
             const char* ip_object = gmap_ip_family_id_to_objname(gmap_ip_family(ip));
-            query_htable_entry_t* entry = calloc(1, sizeof(query_htable_entry_t));
-            amxc_htable_t* query_table = mod_upnp_get_query_table();
+            bool success;
+            gmap_query_t* query = NULL;
             amxc_var_t* data_copy = NULL;
             amxc_string_t name;
             amxc_string_t expr;
@@ -392,12 +404,19 @@ static amxd_status_t mod_upnp_link_devices(const amxc_var_t* const data) {
             amxc_string_init(&expr, 0);
             amxc_string_setf(&expr, "%s && has_instance(\"%s\", \".Address == '%s' && .Status == 'reachable'\")", ip_family, ip_object, ip);
 
-            entry->query = gmap_query_open_ext(amxc_string_get(&expr, 0), amxc_string_get(&name, 0), upnp_cb, data_copy);
-            if(entry->query) {
-                amxc_htable_insert(query_table, amxc_string_get(&name, 0), &entry->it);
-            } else {
-                free(entry);
+            success = gmap_query_open_ext_2(&query, amxc_string_get(&expr, 0), amxc_string_get(&name, 0), 0, upnp_cb, data_copy);
+            if(success == false) {
+                /* No query object was created. The callback was not run. */
                 amxc_var_delete(&data_copy);
+            } else if(query) {
+                /* A query object was created. The callback was not run. */
+                query_llist_entry_t* entry = calloc(1, sizeof(query_llist_entry_t));
+                amxc_llist_it_init(&entry->it);
+                entry->query = query;
+                amxc_llist_append(mod_upnp_get_query_list(), &entry->it);
+            } else {
+                /* A query object was created. The callback was executed and it cleaned up everything. */
+                data_copy = NULL;
             }
 
             amxc_string_clean(&name);
