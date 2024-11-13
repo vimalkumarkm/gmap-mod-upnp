@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.4.1 - 2024-11-13(07:53:58 +0000)
+
+### Other
+
+- Rare crash on handling gmap query
+
 ## Release v0.4.0 - 2024-10-25(12:13:17 +0000)
 
 ### Other

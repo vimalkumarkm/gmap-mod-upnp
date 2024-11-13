@@ -1,3 +1,9 @@
+gmap-mod-upnp (0.4.1) unstable; urgency=medium
+
+  * Rare crash on handling gmap query
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 13 Nov 2024 07:53:59 +0000
+
 gmap-mod-upnp (0.4.0) unstable; urgency=medium
 
   * [gmap][mod-upnp] fill in server value
