@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.5.0 - 2025-06-04(06:51:31 +0000)
+
+### Other
+
+- [AppAmor][gmap-mod-*] AppAmor profile should be created for all gmap modules
+
 ## Release v0.4.1 - 2024-11-13(07:53:58 +0000)
 
 ### Other

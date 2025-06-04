@@ -1,3 +1,9 @@
+gmap-mod-upnp (0.5.0) unstable; urgency=medium
+
+  * [AppAmor][gmap-mod-*] AppAmor profile should be created for all gmap modules
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 04 Jun 2025 06:51:31 +0000
+
 gmap-mod-upnp (0.4.1) unstable; urgency=medium
 
   * Rare crash on handling gmap query
