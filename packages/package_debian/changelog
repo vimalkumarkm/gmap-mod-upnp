@@ -1,3 +1,8 @@
+gmap-mod-upnp (0.6.0) unstable; urgency=medium
+
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 10 Nov 2025 13:45:38 +0000
+
 gmap-mod-upnp (0.5.1) unstable; urgency=medium
 
   * [gmap] port upnp module to prpl foundation
