@@ -5,7 +5,6 @@ variables:
   BUILD_TARGET: gmap-mod-upnp
   PC_CHECK_SAHOSS: "off"
   PC_AUTO_OPENSOURCE: "on"
-  PC_SQUASH_COMMITS_OPENSOURCE: "on"
 
 include:
   - remote: 'https://gitlab.com/soft.at.home/ci/gitlab-ci/raw/main/ambiorix-default-pipeline.yml'
