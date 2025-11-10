@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.5.1 - 2025-11-10(12:30:17 +0000)
+
+### Other
+
+- [gmap] port upnp module to prpl foundation
+
 ## Release v0.5.0 - 2025-06-04(06:51:31 +0000)
 
 ### Other
