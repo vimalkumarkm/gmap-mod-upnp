@@ -1,0 +1,10 @@
+variables:
+  BUILD_DEPS: libamxc libamxp libamxd libamxo
+  PC_PACKAGE_DEPS: libamxb libamxc libamxp libamxd libamxo libamxs sah-lib-sahtrace-dev libgmap-client libgmap-ext # These dependencies are needed for creating debian packages.
+  TEST_DEPS: libamxj
+  BUILD_TARGET: gmap-mod-upnp
+  PC_CHECK_SAHOSS: "off"
+  PC_AUTO_OPENSOURCE: "on"
+
+include:
+  - remote: 'https://gitlab.com/soft.at.home/ci/gitlab-ci/raw/main/ambiorix-default-pipeline.yml'
