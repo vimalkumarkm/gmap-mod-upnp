@@ -1,0 +1,136 @@
+gmap-mod-upnp (0.7.0) unstable; urgency=medium
+
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 10 Nov 2025 13:54:37 +0000
+
+gmap-mod-upnp (0.6.0) unstable; urgency=medium
+
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 10 Nov 2025 13:45:38 +0000
+
+gmap-mod-upnp (0.5.1) unstable; urgency=medium
+
+  * [gmap] port upnp module to prpl foundation
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 10 Nov 2025 12:30:18 +0000
+
+gmap-mod-upnp (0.5.0) unstable; urgency=medium
+
+  * [AppAmor][gmap-mod-*] AppAmor profile should be created for all gmap modules
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 04 Jun 2025 06:51:31 +0000
+
+gmap-mod-upnp (0.4.1) unstable; urgency=medium
+
+  * Rare crash on handling gmap query
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 13 Nov 2024 07:53:59 +0000
+
+gmap-mod-upnp (0.4.0) unstable; urgency=medium
+
+  * [gmap][mod-upnp] fill in server value
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 25 Oct 2024 12:13:18 +0000
+
+gmap-mod-upnp (0.3.2) unstable; urgency=medium
+
+  * [gmap][mod-upnp] upnp module crashes sometimes together with upnpdiscovery
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 26 Sep 2024 14:33:34 +0000
+
+gmap-mod-upnp (0.3.1) unstable; urgency=medium
+
+  * [gmap][mod-upnp] Add FriendlyName
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 29 Jul 2024 08:22:49 +0000
+
+gmap-mod-upnp (0.3.0) unstable; urgency=medium
+
+  * [gmap][mod-homeplug][mod-upnp] Adapt modules to new link API
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 07 May 2024 11:12:38 +0000
+
+gmap-mod-upnp (0.2.2) unstable; urgency=medium
+
+  * [gmap][mod-upnp] parentDevice path in UPnPDescription changed
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 11 Apr 2024 13:23:21 +0000
+
+gmap-mod-upnp (0.2.1) unstable; urgency=medium
+
+  * Make amxb timeouts configurable
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 10 Apr 2024 10:05:44 +0000
+
+gmap-mod-upnp (0.2.0) unstable; urgency=medium
+
+  * [amx][gmap] move non-generic functions out of lib_gmap-client
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 26 Oct 2023 07:59:27 +0000
+
+gmap-mod-upnp (0.1.9) unstable; urgency=medium
+
+  * [GMAP] Server parameter is missing for upnp devices
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 24 Oct 2023 12:16:59 +0000
+
+gmap-mod-upnp (0.1.8) unstable; urgency=medium
+
+  * [gmap][mod-upnp] Fill the ModelName parameter
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 19 Oct 2023 14:35:15 +0000
+
+gmap-mod-upnp (0.1.7) unstable; urgency=medium
+
+  * [gmap][mod-upnp] Not use the UDN as Alias anymore, only index
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 19 Oct 2023 09:44:04 +0000
+
+gmap-mod-upnp (0.1.6) unstable; urgency=medium
+
+  * [gmap] [self] [mod] Self can be started after the modules, causing some detection issues.
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 28 Sep 2023 10:38:40 +0000
+
+gmap-mod-upnp (0.1.5) unstable; urgency=medium
+
+  * Make component available on gitlab.softathome.com
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 07 Sep 2023 12:12:59 +0000
+
+gmap-mod-upnp (0.1.4) unstable; urgency=medium
+
+  * [gmap][mod-upnp] index in the 'ParentDevice' path does not work
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 17 Aug 2023 13:22:29 +0000
+
+gmap-mod-upnp (0.1.3) unstable; urgency=medium
+
+  * [gmap][mod-upnp] Obsolete code needs removal
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 03 Aug 2023 11:36:57 +0000
+
+gmap-mod-upnp (0.1.2) unstable; urgency=medium
+
+  * [gmap][mod-upnp] Services added before the device in UPnPDescription are not added in gmap
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 01 Aug 2023 13:30:58 +0000
+
+gmap-mod-upnp (0.1.1) unstable; urgency=medium
+
+  * [AMX][GMAP] gmap server crashes in the automated tests caused by a segmentation fault in mod_upnp
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 20 Jul 2023 12:50:52 +0000
+
+gmap-mod-upnp (0.1.0) unstable; urgency=medium
+
+  * [gmap][UPNPDiscovery] Add UPNP support in gMap
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 04 May 2023 14:30:51 +0000
+
+gmap-mod-upnp (0.0.0) unstable; urgency=medium
+
+  * Initial release
+
+ -- DE HERDT peter <peter.deherdt01@gmail.com>  Sat, 19 Oct 2019 16:29:17 +0100
+ 
