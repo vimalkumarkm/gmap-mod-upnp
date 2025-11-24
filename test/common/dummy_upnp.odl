@@ -1,0 +1,272 @@
+%define {
+    /*
+        UPnPDescription data model example.
+
+        This example is mainly used to demonstrate some Ambiorix data model
+        features. 
+    */
+    object UPnPDescription {
+
+        object DeviceInstance[] {
+
+            /**
+                [UUID] Unique Device Name of this device represented as a UUID for the device.
+                This value is extracted from the UDN element in the Device Description Document with the leading uuid: removed.
+                @version 2.6
+            */
+            %persistent %unique %key string UDN {
+                on action validate call check_minimum_length 36;
+                on action validate call check_maximum_length 36;
+            }
+
+            /**
+                The value MUST be the Path Name of a DeviceInstance table entry (if this is an embedded device) or an empty string (if this is a root device).
+                If the referenced object is deleted, the parameter value MUST be set to an empty string.
+                @version 2.6
+            */
+            %persistent string ParentDevice {
+                default "";
+                on action validate call check_maximum_length 256;
+            }
+
+            /**
+                The value MUST be the Path Name of a Discovery.RootDevice table entry (if this is a root device) or a Discovery.Device table entry (if this is an embedded device). If the referenced object is deleted, the parameter value MUST be set to an empty string.
+                This DiscoveryDevice value can be an empty string because the referenced object has been deleted or the CPE was unable to retrieve the Description Document due to some out-of-band error. The determination to delete this DeviceInstance or use an empty string is implementation specific.
+                @version 2.6
+            */
+            %persistent string DiscoveryDevice {
+                default "";
+                on action validate call check_maximum_length 256;
+            }
+
+            /**
+                The value of the UPnP deviceType element in the Device Description Document for this DeviceInstance, or an empty string if this value is not provided by the device.
+                @version 2.6
+            */
+            %persistent string DeviceType {
+                default "";
+                on action validate call check_maximum_length 256;
+            }
+
+            /**
+                The value of the UPnP friendlyName element in the Device Description Document for this DeviceInstance, or an empty string if this value is not provided by the device.
+                @version 2.6
+            */
+            %persistent string FriendlyName {
+                default "";
+                on action validate call check_maximum_length 128;
+            }
+
+            /**
+                Comma-separated list of strings. Each list item is the value of an element in the Device Description Document for this DeviceInstance that indicates a device category (e.g. "AV_TV" and "AV_Recorder"), or the value is an empty string if no such element is provided by the device.
+                Note: It is assumed that the htip:X_DeviceCategory Device Description Document element is used for HTIP (Home-network Topology Identifying Protocol) [JJ-300.00] and [G.9973]. Standard HTIP device categories are defined in [JJ-300.01]. In this case, the maximum length of the list is 127 and of each item is 31, and any non-HTIP device categories SHOULD NOT conflict with standard HTIP device categories.
+                Note: DeviceCategory is different from DeviceType and is included here for the purpose of HTIP usage.
+                @version 2.6
+            */
+            %persistent csv_string DeviceCategory = "";
+
+            /**
+                The value of the UPnP manufacturer element in the Device Description Document for this DeviceInstance, or an empty string if this value is not provided by the device.
+                @version 2.6
+            */
+            %persistent string Manufacturer {
+                default "";
+                on action validate call check_maximum_length 128;
+            }
+
+            /**
+                The value of an element in the Device Description Document for this DeviceInstance that indicates the manufacturer OUI if this value is provided by the device; or an empty string if this value is not provided by the device.
+                    <Empty> (an empty string)
+                    [0-9A-F]{6}
+                Note: It is assumed that the htip:X_ManufacturerOUI element is used for HTIP (Home-network Topology Identifying Protocol) [JJ-300.00] and [G.9973].
+                @version 2.6
+            */
+            %persistent string ManufacturerOUI {
+                default "";
+                on action validate call check_maximum_length 6;
+            }
+
+            /**
+                [URL] The value of the UPnP manufacturerURL element in the Device Description Document for this DeviceInstance, or an empty string if this value is not provided by the device.
+                @version 2.6
+            */
+            %persistent string ManufacturerURL {
+                default "";
+                on action validate call check_maximum_length 2048;
+            }
+
+            /**
+                The value of the UPnP modelDescription element in the Device Description Document for this DeviceInstance, or an empty string if this value is not provided by the device.
+                @version 2.6
+            */
+            %persistent string ModelDescription {
+                default "";
+                on action validate call check_maximum_length 256;
+            }
+
+            /**
+                The value of the UPnP modelName element in the Device Description Document for this DeviceInstance, or an empty string if this value is not provided by the device.
+                @version 2.6
+            */
+            %persistent string ModelName {
+                default "";
+                on action validate call check_maximum_length 64;
+            }
+
+            /**
+                The value of the UPnP modelNumber element in the Device Description Document for this DeviceInstance, or an empty string if this value is not provided by the device.
+                @version 2.6
+            */
+            %persistent string ModelNumber {
+                default "";
+                on action validate call check_maximum_length 64;
+            }
+
+            /**
+                [URL] The value of the UPnP modelURL element in the Device Description Document for this DeviceInstance, or an empty string if this value is not provided by the device.
+                @version 2.6
+            */
+            %persistent string ModelURL {
+                default "";
+                on action validate call check_maximum_length 2048;
+            }
+
+            /**
+                The value of the UPnP serialNumber element in the Device Description Document for this DeviceInstance, or an empty string if this value is not provided by the device.
+                @version 2.6
+            */
+            %persistent string SerialNumber {
+                default "";
+                on action validate call check_maximum_length 128;
+            }
+
+            /**
+                The value of the UPnP UPC element in the Device Description Document for this DeviceInstance, or an empty string if this value is not provided by the device.
+                @version 2.6
+            */
+            %persistent string UPC {
+                default "";
+                on action validate call check_maximum_length 12;
+            }
+
+            /**
+                [URL] The value of the UPnP presentationURL element in the Device Description Document for this DeviceInstance and MUST be an absolute URL.
+                The way to obtain an absolute URL from the presentationURL element is specified in [UPnP-DAv1] and [UPnP-DAv11].
+                If the presentationURL is not provided by the device then this value MUST be an empty string.
+                @version 2.6
+            */
+            %persistent string PresentationURL {
+                default "";
+                on action validate call check_maximum_length 2048;
+            }
+
+            %protected string IPAddress {
+                default "";
+                on action validate call check_maximum_length 256;
+            }
+        }
+        
+        %persistent object ServiceInstance[] {
+            counted with ServiceInstanceNumberOfEntries;
+
+            /**
+                The value MUST be the Path Name of a DeviceInstance table entry. If the referenced object is deleted, the parameter value MUST be set to an empty string.
+                @version 2.6
+            */
+            %persistent string ParentDevice {
+                default "";
+                on action validate call check_maximum_length 256;
+            }
+
+            /**
+                The value of the UPnP serviceId element in the Device Description Document for this ServiceInstance, or an empty string if this value is not provided by the service.
+                If the UPnP serviceId is not provided by the UPnP service, this ServiceInstance MUST be deleted.
+                @version 2.6
+            */
+            %persistent string ServiceId {
+                default "";
+                on action validate call check_maximum_length 256;
+            }
+
+            /**
+                The value MUST be the Path Name of a Discovery.Service table entry. If the referenced object is deleted, the parameter value MUST be set to an empty string.
+                This ServiceDiscovery value can be an empty string because the referenced object has been deleted or the CPE was unable to retrieve the Description Document due to some out-of-band error. The determination to delete this ServiceInstance or use an empty string is implementation specific.
+                @version 2.6
+            */
+            %persistent string ServiceDiscovery {
+                default "";
+                on action validate call check_maximum_length 256;
+            }
+
+            /**
+                The value of the UPnP serviceType element in the Device Description Document for this ServiceInstance, or an empty string if this value is not provided by the service.
+                @version 2.6
+            */
+            %persistent string ServiceType {
+                default "";
+                on action validate call check_maximum_length 256;
+            }
+
+            /**
+                The value of the UPnP SCPDURL element in the Device Description Document for this ServiceInstance and MUST be an absolute [URL] .
+                The way to obtain an absolute URL from the SCPDURL element is specified in [UPnP-DAv1] and [UPnP-DAv11].
+                If the SCPDURL is not provided by the device then this value MUST be an empty string.
+                @version 2.6
+            */
+            %persistent string SCPDURL {
+                default "";
+                on action validate call check_maximum_length 2048;
+            }
+
+            /**
+                The value of the UPnP controlURL element in the Device Description Document for this ServiceInstance and MUST be an absolute [URL] .
+                The way to obtain an absolute URL from the controlURL element is specified in [UPnP-DAv1] and [UPnP-DAv11].
+                If the controlURL is not provided by the device then this value MUST be an empty string
+                @version 2.6
+            */
+            %persistent string ControlURL {
+                default "";
+                on action validate call check_maximum_length 2048;
+            }
+
+            /**
+                The value of the UPnP eventSubURL element in the Device Description Document for this ServiceInstance and MUST be an absolute [URL] .
+                The way to obtain an absolute URL from the eventSubURLL element is specified in [UPnP-DAv1] and [UPnP-DAv11].
+                If the eventSubURL is not provided by the device then this value MUST be an empty string
+                @version 2.6
+            */
+            %persistent string EventSubURL {
+                default "";
+                on action validate call check_maximum_length 2048;
+            }
+        }
+    }
+}
+
+%populate {
+    object UPnPDescription.DeviceInstance {
+        instance add(UDN = "ThisMustBeExactly36CharactersLong001") {
+            parameter Manufacturer = "manu1";
+            parameter DeviceType = "devType1";
+            parameter DiscoveryDevice = "Device.UPnP.Discovery.Device.1.";
+            parameter ManufacturerURL = "manurl1";
+            parameter ModelDescription = "modelDes1";
+            parameter ModelNumber = "mNr1";
+            parameter ModelURL = "murl1";
+            parameter SerialNumber = "sNr1";
+			parameter UPC = "upc1";
+			parameter PresentationURL = "purl1";
+            parameter ModelName = "mNr1";
+        }
+    }
+    object UPnPDescription.ServiceInstance {
+        instance add() {
+            parameter ParentDevice = "UPnPDescription.DeviceInstance.1.";
+            parameter ServiceId = "id1_1";
+            parameter ServiceType = "stype1";
+            parameter SCPDURL = "scp1";
+            parameter ControlURL = "curl1";
+            parameter EventSubURL = "surl1";
+        }
+    }
+}
