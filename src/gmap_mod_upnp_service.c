@@ -282,9 +282,10 @@ static amxs_status_t init_server_value(ctx_htable_device_entry_t* entry,
 
     if((discovery_device == NULL) || (discovery_device[0] == '\0')) {
         check_disco_device_value(entry, upnp_device_path, &upnp_discovery_path);
+        amxc_string_appendf(&upnp_discovery_path, ".");
         when_true(amxc_string_is_empty(&upnp_discovery_path), exit);
     } else {
-        amxc_string_set(&upnp_discovery_path, discovery_device);
+        amxc_string_appendf(&upnp_discovery_path, "%s.", discovery_device);
     }
 
     amxc_string_replace(&upnp_discovery_path, UPNP_DISCOVERY_DEVICE, UPNP_DISCOVERY, 1);
