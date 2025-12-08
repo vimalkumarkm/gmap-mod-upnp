@@ -629,6 +629,14 @@ static amxd_status_t mod_upnp_link_devices(const amxc_var_t* const data) {
     const char* dev = NULL;
     amxc_string_t dev_key;
 
+    int ret_name = 0;
+    const char* nameUpnp = GETP_CHAR(data, "parameters.ModelName");
+
+    if(!nameUpnp || !(*nameUpnp)) {
+        nameUpnp = GETP_CHAR(data, "parameters.FriendlyName");
+    }
+
+
     amxc_string_init(&dev_key, 0);
     amxc_string_setf(&dev_key, "%s%d", UPNP_PREFIX, GET_INT32(data, "index"));
     dev = amxc_string_get(&dev_key, 0);
@@ -678,6 +686,8 @@ static amxd_status_t mod_upnp_link_devices(const amxc_var_t* const data) {
             amxc_string_clean(&expr);
         } else {
             ret = gmap_devices_linkAdd(ip_dev, dev, "upnp", LINK_ZONE, PRIO) == 1 ? amxd_status_ok : amxd_status_unknown_error;
+            ret_name = gmap_device_setName(ip_dev, nameUpnp, "upnp");
+            when_failed_trace(ret_name, exit, ERROR, "Could not set name %s", nameUpnp);
         }
 
         free(ip_dev);
@@ -689,6 +699,8 @@ static amxd_status_t mod_upnp_link_devices(const amxc_var_t* const data) {
 
         if(gmap_parent) {
             ret = gmap_devices_linkAdd(parent, dev, "upnp", LINK_ZONE, PRIO) == 1 ? amxd_status_ok : amxd_status_unknown_error;
+            ret_name = gmap_device_setName(parent, nameUpnp, "upnp");
+            when_failed_trace(ret_name, exit, ERROR, "Could not set name %s", nameUpnp);
         }
 
         free(parent);
