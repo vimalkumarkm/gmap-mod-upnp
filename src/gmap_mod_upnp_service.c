@@ -136,6 +136,43 @@ exit:
     return gmap_key;
 }
 
+static void discovery_device_changed(UNUSED const char* const sig_name,
+                                            const amxc_var_t* const data,
+                                            void* const priv) {
+    const char* status = GETP_CHAR(data, "parameters.Status");
+    bool active = 0;
+
+    amxc_var_t data;
+    amxc_var_t ret;
+
+    amxc_var_log(data);
+
+    amxc_string_t gmap_device_path;
+    amxc_string_init(&gmap_device_path, 0);
+    amxc_string_setf(&gmap_device_path, "Devices.Device.%s.", (char*) priv);
+
+    if(strcmp(status, "LeaseActive") == 0) {
+        active = 1
+    } else {
+        active = 0;
+    }
+
+    amxc_var_init(&ret);
+
+    amxc_var_init(&data);
+    amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(bool, &data, "Active", active);
+
+    amxb_set(amxb_be_who_has("Devices.Device."), amxc_string_get(&gmap_device_path, 0), &data, &ret, 5);
+
+    amxc_var_clean(&data);
+    amxc_var_clean(&ret);
+
+    amxc_string_clean(&gmap_device_path);
+
+    return;
+}
+
 /**
  * @ingroup gmap_upnp_service
  * @brief Callback for handling the "Server" value update in a UPnP device.
@@ -391,6 +428,8 @@ static amxs_status_t mod_upnp_sync_device_params(ctx_htable_device_entry_t* entr
     ret |= amxs_sync_ctx_start_sync(entry->ctx_device);
 
     ret |= init_server_value(entry, discovery_device, amxc_string_get(&upnp_device_path, 0), &gmap_device_path);
+
+    amxb_subscribe(amxb_be_who_has("Device.UPnP."), discovery_device, "(notification == 'dm:object-changed') && (contains('parameters.Status'))", discovery_device_changed, entry->device_name);
 
     amxc_string_clean(&gmap_device_path);
     amxc_string_clean(&upnp_device_path);
